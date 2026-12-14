@@ -1,7 +1,7 @@
 {
   "landing": {
-    "heroTitle": "Fotballspillerens\ndashbord",
-    "heroSub": "Kalender, tilbakemeldinger og botkassa på ett sted.",
+    "heroTitle": "Spillernes\neget\nrom",
+    "heroSub": "Bøtekasse, lagchat og avstemninger. Bare for spillerne.",
     "joinBtn": "Bli med",
     "loginBtn": "Logg inn"
   },
@@ -25,7 +25,7 @@
     "continueBtn": "Fortsett",
     "haveAccount": "Har du allerede konto?",
     "switchLink": "Logg inn",
-    "step2Title": "Opprett konto",
+    "step2Title": "Om deg",
     "fullName": "Fullt navn",
     "fullNamePlaceholder": "Alex Johansen",
     "email": "E-post",
@@ -36,7 +36,7 @@
     "back": "← Tilbake",
     "step3AthleteTitle": "Bli med på lag",
     "step3StaffTitle": "Sett opp laget",
-    "inviteHint": "Be treneren din om lagkoden og skriv den inn under.",
+    "inviteHint": "Skriv inn lagkoden du fikk av en lagkamerat.",
     "inviteLabel": "Lagkode",
     "invitePlaceholder": "F.eks. 507EA4",
     "newTeam": "➕ Nytt lag",
@@ -57,8 +57,16 @@
       "fullNameRequired": "Fullt navn er påkrevd.",
       "emailRequired": "E-post er påkrevd.",
       "passwordTooShort": "Passordet må ha minst 6 tegn.",
-      "signupFailed": "Registrering feilet."
-    }
+      "signupFailed": "Registrering feilet.",
+      "codeNotFound": "Ingen lag har den koden. Sjekk den med den som sendte den."
+    },
+    "chooseTitle": "Kom i gang",
+    "joinTitle": "Bli med i laget mitt",
+    "joinSub": "Noen på laget har gitt deg en kode på 6 tegn.",
+    "createTitle": "Start et nytt lag",
+    "createSub": "Du får en lagkode å sende til alle.",
+    "createHint": "Hva heter laget? Du kan dele koden når du er inne.",
+    "joinNamed": "Bli med i {{team}}"
   },
   "language": {
     "label": "Språk",
@@ -186,7 +194,10 @@
     "matchTomorrow": "i morgen",
     "matchInDays": "om {{count}} dager",
     "homeShort": "(H)",
-    "awayShort": "(B)"
+    "awayShort": "(B)",
+    "polls": "AVSTEMNINGER",
+    "pollsNone": "alle stemt",
+    "pollsWaiting": "å stemme på"
   },
   "schedule": {
     "title": "Kalender",
@@ -212,7 +223,15 @@
     "noManagerBody": "Trenerne velger hvem som styrer botkassa.",
     "now": "nå",
     "goal": "Mål",
-    "payNow": "Betal nå"
+    "payNow": "Betal nå",
+    "claimsTitle": "Venter på deg",
+    "claimLine": "{{name}} sier hen har betalt {{amount}} kr",
+    "received": "Mottatt",
+    "notReceived": "Ikke mottatt",
+    "vippsLabel": "Vipps-nummeret ditt",
+    "vippsMissing": "Legg inn Vipps-nummeret ditt så spillerne vet hvor de skal betale",
+    "vippsPromptBody": "Spillerne sender bøter til dette nummeret. 8 siffer.",
+    "save": "Lagre"
   },
   "todo": {
     "title": "Å gjøre",
@@ -268,7 +287,9 @@
     "removedBodyClub": "Tilgangen din til {{club}} er avsluttet. Ser dette feil ut, snakk med treneren din — de kan legge deg inn igjen.",
     "removedBody": "Klubbtilgangen din er avsluttet. Ser dette feil ut, snakk med treneren din.",
     "signOutTitle": "Logge ut?",
-    "signOutBody": "Du trenger e-posten og passordet ditt for å komme inn igjen."
+    "signOutBody": "Du trenger e-posten og passordet ditt for å komme inn igjen.",
+    "invite": "Inviter lagkamerater",
+    "inviteMessage": "Bli med i {{team}} på Players Lounge. Lagkode: {{code}}"
   },
   "pay": {
     "title": "Betal bot",
@@ -277,7 +298,19 @@
     "withVipps": "Betal med Vipps",
     "comingSoon": "Vipps er ikke koblet til ennå. Fram til da betaler du botsjefen som vanlig, så krysser hen av.",
     "payAll": "Betal alt",
-    "nothing": "Ingenting å betale. Hold det sånn."
+    "nothing": "Ingenting å betale. Hold det sånn.",
+    "amountTo": "{{amount}} kr til {{name}}",
+    "amountToBox": "{{amount}} kr til botkassa",
+    "vippsNumber": "Vipps {{number}}",
+    "copyAndOpen": "Kopier nummeret og åpne Vipps",
+    "howItWorks": "Send pengene i Vipps, kom tilbake og trykk på knappen under. {{name}} bekrefter når de har kommet.",
+    "noNumber": "{{name}} har ikke lagt inn Vipps-nummer ennå. Betal som vanlig, og trykk på knappen under.",
+    "iPaid": "Jeg har betalt {{amount}} kr",
+    "waiting": "Venter på at {{name}} bekrefter {{amount}} kr.",
+    "waitingNote": "Det teller som betalt når pengene er sett mottatt.",
+    "takeBack": "Jeg har ikke betalt likevel",
+    "noVipps": "Fikk ikke åpnet Vipps. Nummeret er kopiert, så du kan lime det inn selv.",
+    "failed": "Det gikk ikke"
   },
   "wheel": {
     "title": "Lykkehjul",
@@ -313,5 +346,64 @@
     "landedOn": "Hjulet landet på",
     "done": "Ferdig",
     "youHaveSpin": "Du har et hjul å spinne"
+  },
+  "polls": {
+    "title": "Avstemninger",
+    "new": "Ny avstemning",
+    "create": "Start avstemningen",
+    "failed": "Det gikk ikke",
+    "empty": "Ingen avstemninger ennå. Spør laget om noe: banens beste, hvem som tar med kake, hvor dere skal spise.",
+    "turnout": "{{count}} av {{total}} har stemt",
+    "votes_one": "{{count}} stemme",
+    "votes_other": "{{count}} stemmer",
+    "ended": "Avsluttet",
+    "endsMinutes": "Slutter om {{count}} min",
+    "endsHours": "Slutter om {{count}} t",
+    "endsDays_one": "Slutter om {{count}} dag",
+    "endsDays_other": "Slutter om {{count}} dager",
+    "secret": "Stemmene er hemmelige. Resultatet vises når avstemningen er ferdig.",
+    "noVotes": "Ingen stemte.",
+    "yourVote": "din stemme",
+    "endNow": "Avslutt nå",
+    "endTitle": "Avslutte avstemningen nå?",
+    "endBody": "Alle ser resultatet med en gang. Stemmene som er gitt, teller fortsatt.",
+    "remove": "Fjern",
+    "removeTitle": "Fjerne avstemningen?",
+    "removeBody": "Den forsvinner for hele laget, med alle stemmene.",
+    "questionPlaceholder": "Spør om noe…",
+    "voteFor": "Stem på",
+    "teammates": "Lagkamerater",
+    "ownAnswers": "Egne svar",
+    "teammatesHint": "Hele laget står på lista. Ingen kan stemme på seg selv.",
+    "answerPlaceholder": "Svar {{n}}",
+    "addAnswer": "Legg til svar",
+    "ends": "Avstemningen slutter",
+    "endPassedTitle": "Velg en senere slutt",
+    "endPassedBody": "Sluttiden har allerede passert. Velg et tidspunkt minst noen minutter fram.",
+    "vote": "Stem",
+    "changeVote": "Endre",
+    "you": "deg"
+  },
+  "activities": {
+    "title": "Aktiviteter"
+  },
+  "chat": {
+    "title": "Lagchat",
+    "placeholder": "Melding",
+    "empty": "Ingen meldinger ennå. Si hei til laget.",
+    "removed": "Meldingen er fjernet",
+    "notSent": "Ikke sendt. Trykk for å prøve igjen.",
+    "sending": "Sender…",
+    "copy": "Kopier",
+    "remove": "Fjern",
+    "failed": "Det gikk ikke",
+    "mutedTitle": "Chatten er dempet",
+    "mutedBody": "Du får ikke varsler fra chatten. Meldingene vises fortsatt her.",
+    "unmutedTitle": "Varsler fra chatten er på",
+    "choosePhoto": "Velg bilde",
+    "takePhoto": "Ta bilde",
+    "cameraOffTitle": "Kameraet er av for Players Lounge",
+    "cameraOffBody": "Slå det på i Innstillinger for å ta bilder til chatten.",
+    "openSettings": "Åpne Innstillinger"
   }
 }

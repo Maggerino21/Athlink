@@ -32,8 +32,8 @@ import Reveal from '../../ui/Reveal';
 import PressableScale from '../../ui/PressableScale';
 import Crest from '../../ui/Crest';
 import type { AthleteStackParamList } from '../../../navigation/RootNavigator';
-import { useToDo } from '../useToDo';
 import { useFineBox } from '../useFineBox';
+import { usePolls } from '../usePolls';
 import { SURFACE, TEXT, RADIUS } from '../../../utils/tokens';
 import { DISPLAY_FONT, THIN_FONT, LIGHT_FONT, UI_FONT, UI_FONT_REGULAR } from '../../../utils/type';
 import { time as localTime } from '../../../utils/format';
@@ -114,11 +114,12 @@ export default function HomeSection({ isActive }: { isActive?: boolean }) {
   const [cached] = useState(() => fromCache(profile?.id));
   const [nextMatch, setNextMatch] = useState<NextMatch | null>(cached?.nextMatch ?? null);
   const [events, setEvents] = useState<UpcomingEvent[]>(cached?.events ?? []);
-  // Open tasks and unread feedback — see useToDo. Its own load and cache.
-  const todo = useToDo(isActive);
   // What you owe the box. Its own load and cache too, so Home never waits on
   // it — the card says nothing until the number is real.
   const { box: fineBox } = useFineBox(isActive);
+  // Open polls you have not voted in. The To do tile (parked staff tasks and
+  // feedback) gave way to this; Schedule still shows tasks on their day.
+  const polls = usePolls(isActive);
   const navigation = useNavigation<NativeStackNavigationProp<AthleteStackParamList>>();
   /** Nothing below the header is drawn until this — see `Reveal`. */
   const [loaded, setLoaded] = useState(!!cached);
@@ -229,7 +230,7 @@ export default function HomeSection({ isActive }: { isActive?: boolean }) {
   const todayCount = todayList.length;
   // Never mocked: the box opens the real list, and a stand-in "3" that opens
   // nothing reads as broken.
-  const toDoCount = todo.items.length;
+  const pollCount = polls.waiting;
 
   const bottom = insets.bottom + TAB_BAR + BOTTOM_GAP;
 
@@ -237,7 +238,7 @@ export default function HomeSection({ isActive }: { isActive?: boolean }) {
     <View style={styles.root}>
       {/* Both halves, so no figure arrives after the rest. The light behind all
           of this is `HomeBackdrop`, in the frame. */}
-      <Reveal ready={loaded && todo.loaded}>
+      <Reveal ready={loaded && polls.loaded}>
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={[styles.scroll, { paddingBottom: bottom }]}
@@ -285,13 +286,12 @@ export default function HomeSection({ isActive }: { isActive?: boolean }) {
             <View style={styles.bentoCol}>
               <Box
                 style={styles.boxMid}
-                label={t('home.todo')}
-                figure={String(toDoCount)}
-                sub={toDoCount === 0 ? t('home.allDone') : t('home.forYou')}
+                label={t('home.polls')}
+                figure={String(pollCount)}
+                sub={pollCount === 0 ? t('home.pollsNone') : t('home.pollsWaiting')}
                 size={40}
-                // Only when there is something to open: an empty sheet is a
-                // tap spent on nothing.
-                onPress={toDoCount > 0 ? () => navigation.navigate('ToDo') : undefined}
+                // Always opens: with nothing to vote on, it is where you start one.
+                onPress={() => navigation.navigate('Polls')}
               />
               <Box
                 style={styles.boxShort}

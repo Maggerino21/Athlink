@@ -109,7 +109,7 @@ export default function LandingScreen() {
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
         <Animated.View style={styles.wordmarkRow} entering={FadeIn.duration(600)}>
           <AthlinkMark width={22} fromColor={OFF_WHITE} toColor={COOL_WHITE} />
-          <Text style={styles.wordmark}>Athlink</Text>
+          <Text style={styles.wordmark}>Players Lounge</Text>
         </Animated.View>
 
         <View style={styles.spacerTop} />
@@ -278,49 +278,77 @@ function LoginSheet({
   );
 }
 
-// ─── Signup sheet — athletes only ────────────────────────────────────────────
-// Staff create their club at the web portal. Mobile signup = join via invite code.
+// ─── Signup sheet ─────────────────────────────────────────────────────────────
+// Two ways in, both on the phone: join a team with its code, or start a team
+// (which generates the code). Whoever starts a team is a player who runs it —
+// the role is decided by the database trigger, never sent from here.
 function SignupSheet({
   visible, onClose, onSwitchToLogin,
 }: { visible: boolean; onClose: () => void; onSwitchToLogin: () => void }) {
   const { t } = useTranslation();
 
-  type Step = 1 | 2;
+  type Step = 'choose' | 'team' | 'you';
+  type Mode = 'join' | 'create';
 
-  const [step, setStep]         = useState<Step>(1);
+  const [step, setStep]         = useState<Step>('choose');
+  const [mode, setMode]         = useState<Mode>('join');
   // Whatever the phone's own language resolved to at launch — see i18n/index.
   const [language, setLanguage] = useState<string>(i18n.language);
   const [fullName, setFullName]     = useState('');
   const [email, setEmail]           = useState('');
   const [password, setPassword]     = useState('');
   const [inviteCode, setInviteCode] = useState('');
+  const [teamName, setTeamName]     = useState('');
+  /** The name of the team the typed code belongs to; null = no such team; undefined = not looked up. */
+  const [foundTeam, setFoundTeam]   = useState<string | null | undefined>(undefined);
   const [loading, setLoading]       = useState(false);
   const [error, setError]           = useState('');
   const [done, setDone]             = useState(false);
 
   useEffect(() => {
     if (visible) {
-      setStep(1); setFullName(''); setEmail('');
+      setStep('choose'); setFullName(''); setEmail(''); setTeamName(''); setFoundTeam(undefined);
       setPassword(''); setInviteCode(''); setError(''); setDone(false);
     }
   }, [visible]);
 
-  // Switch the whole screen as they pick, so the choice is self-evidencing:
-  // you see the language you chose before you have typed anything.
+  // Look the code up as soon as it is complete, so the player sees the team's
+  // name — the proof they typed it right — before giving any details.
+  useEffect(() => {
+    const code = inviteCode.trim();
+    if (code.length !== 6) { setFoundTeam(undefined); return; }
+    let live = true;
+    supabase.rpc('team_for_code', { p_code: code }).then(({ data, error: err }) => {
+      if (!live) return;
+      if (err) { setFoundTeam(undefined); return; }
+      setFoundTeam((data as string | null) ?? null);
+      if (data) haptics.success();
+    });
+    return () => { live = false; };
+  }, [inviteCode]);
+
+  // Switch the whole screen as they pick, so the choice is self-evidencing.
   const handleLanguageChange = (lang: string) => {
     setLanguage(lang);
     i18n.changeLanguage(lang);
   };
 
-  const goToStep2 = () => {
-    if (!fullName.trim())    { setError(t('signup.errors.fullNameRequired')); return; }
-    if (!email.trim())       { setError(t('signup.errors.emailRequired')); return; }
-    if (password.length < 6) { setError(t('signup.errors.passwordTooShort')); return; }
-    setError(''); setStep(2);
+  const choose = (m: Mode) => { setMode(m); setError(''); setStep('team'); };
+
+  const teamNext = () => {
+    if (mode === 'join') {
+      if (inviteCode.trim().length !== 6) { setError(t('signup.errors.inviteRequired')); return; }
+      if (foundTeam === null) { setError(t('signup.errors.codeNotFound')); return; }
+    } else if (!teamName.trim()) {
+      setError(t('signup.errors.clubNameRequired')); return;
+    }
+    setError(''); setStep('you');
   };
 
   const handleSignup = async () => {
-    if (!inviteCode.trim()) { setError(t('signup.errors.inviteRequired')); return; }
+    if (!fullName.trim())    { setError(t('signup.errors.fullNameRequired')); return; }
+    if (!email.trim())       { setError(t('signup.errors.emailRequired')); return; }
+    if (password.length < 6) { setError(t('signup.errors.passwordTooShort')); return; }
     setError(''); setLoading(true);
 
     const { data, error: err } = await supabase.auth.signUp({
@@ -328,23 +356,28 @@ function SignupSheet({
       password,
       options: {
         data: {
-          // No `role` here on purpose. The handle_new_user trigger derives it from which
-          // invite code matched (athlete code → athlete, staff code → staff). Anything
-          // sent from the client is untrusted and ignored.
-          full_name:   fullName.trim(),
+          // No `role` here on purpose: handle_new_user derives it from the
+          // action (start a team / which code matched). Client data is untrusted.
+          full_name: fullName.trim(),
           language,
-          invite_code: inviteCode.trim().toUpperCase(),
+          ...(mode === 'join'
+            ? { invite_code: inviteCode.trim().toUpperCase() }
+            : { team_name: teamName.trim() }),
         },
         emailRedirectTo: 'athlink://auth/callback',
       },
     });
 
     setLoading(false);
-    if (err || !data.user) { setError(err?.message ?? t('signup.errors.signupFailed')); return; }
+    if (err || !data.user) {
+      const msg = err?.message ?? '';
+      setError(/invite code/i.test(msg) ? t('signup.errors.codeNotFound') : msg || t('signup.errors.signupFailed'));
+      return;
+    }
     if (!data.session) setDone(true);
   };
 
-  // ── Done ──────────────────────────────────────────────────────────────────
+  // ── Done (only when the project asks for email confirmation) ─────────────
   if (done) {
     return (
       <BottomSheet visible={visible} onClose={onClose} title={t('signup.confirmTitle')}>
@@ -359,33 +392,19 @@ function SignupSheet({
     );
   }
 
-  // ── Step 1: Language + credentials ───────────────────────────────────────
-  if (step === 1) {
+  // ── Join or start ────────────────────────────────────────────────────────
+  if (step === 'choose') {
     return (
-      <BottomSheet visible={visible} onClose={onClose} title={t('signup.step1Title')}>
-        <Text style={sheetStyles.fieldLabel}>{t('language.label')}</Text>
-        <View style={{ marginBottom: 24 }}>
-          <LanguagePicker
-            value={language}
-            onChange={handleLanguageChange}
-            placeholder={t('language.search')}
-          />
-        </View>
-
-        <GlassInput label={t('signup.fullName')} value={fullName} onChangeText={setFullName}
-          placeholder={t('signup.fullNamePlaceholder')} textContentType="name" autoCapitalize="words" />
-        <View style={{ height: 12 }} />
-        <GlassInput label={t('signup.email')} value={email} onChangeText={setEmail}
-          placeholder={t('signup.emailPlaceholder')} keyboardType="email-address" textContentType="emailAddress" />
-        <View style={{ height: 12 }} />
-        <GlassInput label={t('signup.password')} value={password} onChangeText={setPassword}
-          placeholder={t('signup.passwordPlaceholder')} secure textContentType="none" />
-
-        {error ? <Text style={sheetStyles.error}>{error}</Text> : null}
-
-        <TouchableOpacity style={sheetStyles.submitBtn} onPress={goToStep2} activeOpacity={0.85}>
-          <Text style={sheetStyles.submitText}>{t('signup.nextBtn')}</Text>
-        </TouchableOpacity>
+      <BottomSheet visible={visible} onClose={onClose} title={t('signup.chooseTitle')}>
+        <PressableScale style={sheetStyles.choice} scaleTo={0.98} haptic="soft" onPress={() => choose('join')}>
+          <Text style={sheetStyles.choiceTitle}>{t('signup.joinTitle')}</Text>
+          <Text style={sheetStyles.choiceSub}>{t('signup.joinSub')}</Text>
+        </PressableScale>
+        <View style={{ height: 10 }} />
+        <PressableScale style={sheetStyles.choice} scaleTo={0.98} haptic="soft" onPress={() => choose('create')}>
+          <Text style={sheetStyles.choiceTitle}>{t('signup.createTitle')}</Text>
+          <Text style={sheetStyles.choiceSub}>{t('signup.createSub')}</Text>
+        </PressableScale>
 
         <TouchableOpacity onPress={onSwitchToLogin} activeOpacity={0.7} style={sheetStyles.switchRow}>
           <Text style={sheetStyles.switchText}>
@@ -397,21 +416,80 @@ function SignupSheet({
     );
   }
 
-  // ── Step 2: Invite code ───────────────────────────────────────────────────
+  // ── The team: its code, or its name ──────────────────────────────────────
+  if (step === 'team') {
+    return (
+      <BottomSheet
+        visible={visible}
+        onClose={onClose}
+        title={mode === 'join' ? t('signup.step3AthleteTitle') : t('signup.createTitle')}
+      >
+        <TouchableOpacity onPress={() => { setError(''); setStep('choose'); }} style={sheetStyles.backBtn} activeOpacity={0.7}>
+          <Text style={sheetStyles.backText}>{t('signup.back')}</Text>
+        </TouchableOpacity>
+
+        {mode === 'join' ? (
+          <>
+            <Text style={sheetStyles.clubHint}>{t('signup.inviteHint')}</Text>
+            <GlassInput
+              label={t('signup.inviteLabel')}
+              value={inviteCode}
+              onChangeText={v => setInviteCode(v.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 6))}
+              placeholder={t('signup.invitePlaceholder')}
+              autoCapitalize="characters"
+            />
+            {foundTeam ? (
+              <Text style={sheetStyles.found}>✓ {foundTeam}</Text>
+            ) : foundTeam === null ? (
+              <Text style={sheetStyles.error}>{t('signup.errors.codeNotFound')}</Text>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <Text style={sheetStyles.clubHint}>{t('signup.createHint')}</Text>
+            <GlassInput
+              label={t('signup.teamNameLabel')}
+              value={teamName}
+              onChangeText={v => setTeamName(v.slice(0, 60))}
+              placeholder={t('signup.teamNamePlaceholder')}
+              autoCapitalize="words"
+            />
+          </>
+        )}
+
+        {error && foundTeam !== null ? <Text style={sheetStyles.error}>{error}</Text> : null}
+
+        <TouchableOpacity style={sheetStyles.submitBtn} onPress={teamNext} activeOpacity={0.85}>
+          <Text style={sheetStyles.submitText}>{t('signup.nextBtn')}</Text>
+        </TouchableOpacity>
+      </BottomSheet>
+    );
+  }
+
+  // ── You ──────────────────────────────────────────────────────────────────
   return (
-    <BottomSheet visible={visible} onClose={onClose} title={t('signup.step3AthleteTitle')}>
-      <TouchableOpacity onPress={() => setStep(1)} style={sheetStyles.backBtn} activeOpacity={0.7}>
+    <BottomSheet visible={visible} onClose={onClose} title={t('signup.step2Title')}>
+      <TouchableOpacity onPress={() => { setError(''); setStep('team'); }} style={sheetStyles.backBtn} activeOpacity={0.7}>
         <Text style={sheetStyles.backText}>{t('signup.back')}</Text>
       </TouchableOpacity>
 
-      <Text style={sheetStyles.clubHint}>{t('signup.inviteHint')}</Text>
-      <GlassInput
-        label={t('signup.inviteLabel')}
-        value={inviteCode}
-        onChangeText={v => setInviteCode(v.toUpperCase())}
-        placeholder={t('signup.invitePlaceholder')}
-        autoCapitalize="characters"
-      />
+      <Text style={sheetStyles.fieldLabel}>{t('language.label')}</Text>
+      <View style={{ marginBottom: 24 }}>
+        <LanguagePicker
+          value={language}
+          onChange={handleLanguageChange}
+          placeholder={t('language.search')}
+        />
+      </View>
+
+      <GlassInput label={t('signup.fullName')} value={fullName} onChangeText={setFullName}
+        placeholder={t('signup.fullNamePlaceholder')} textContentType="name" autoCapitalize="words" />
+      <View style={{ height: 12 }} />
+      <GlassInput label={t('signup.email')} value={email} onChangeText={setEmail}
+        placeholder={t('signup.emailPlaceholder')} keyboardType="email-address" textContentType="emailAddress" />
+      <View style={{ height: 12 }} />
+      <GlassInput label={t('signup.password')} value={password} onChangeText={setPassword}
+        placeholder={t('signup.passwordPlaceholder')} secure textContentType="newPassword" />
 
       {error ? <Text style={sheetStyles.error}>{error}</Text> : null}
 
@@ -423,7 +501,9 @@ function SignupSheet({
       >
         {loading
           ? <ActivityIndicator color={SURFACE.base} size="small" />
-          : <Text style={sheetStyles.submitText}>{t('signup.joinBtn')}</Text>
+          : <Text style={sheetStyles.submitText}>
+              {mode === 'join' ? t('signup.joinNamed', { team: foundTeam ?? '' }) : t('signup.createTeamBtn')}
+            </Text>
         }
       </TouchableOpacity>
     </BottomSheet>
@@ -679,6 +759,11 @@ const sheetStyles = StyleSheet.create({
     fontFamily: UI_FONT_REGULAR, fontSize: 15, color: TEXT.secondary,
     textAlign: 'center', lineHeight: 23,
   },
+
+  choice: { padding: 18, borderRadius: RADIUS.md, backgroundColor: SURFACE.raised },
+  choiceTitle: { fontFamily: UI_FONT, fontSize: 17, color: TEXT.primary, marginBottom: 4 },
+  choiceSub: { fontFamily: UI_FONT_REGULAR, fontSize: 14, color: TEXT.tertiary, lineHeight: 19 },
+  found: { fontFamily: UI_FONT, fontSize: 15, color: TEXT.primary, marginTop: 14, textAlign: 'center' },
 
   roleCards: { gap: 12, marginBottom: 24 },
   roleCard: { padding: 18, borderRadius: RADIUS.md, backgroundColor: SURFACE.raised },

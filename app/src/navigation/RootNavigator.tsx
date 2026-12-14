@@ -12,6 +12,9 @@ import GiveFineScreen from '../screens/athlete/GiveFineScreen';
 import ToDoScreen from '../screens/athlete/ToDoScreen';
 import PayFineScreen from '../screens/athlete/PayFineScreen';
 import WheelsScreen from '../screens/athlete/WheelsScreen';
+import PollsScreen from '../screens/athlete/PollsScreen';
+import NewPollScreen from '../screens/athlete/NewPollScreen';
+import VoteScreen from '../screens/athlete/VoteScreen';
 import WheelEditorScreen from '../screens/athlete/WheelEditorScreen';
 import SpinWheelScreen from '../screens/athlete/SpinWheelScreen';
 import { SURFACE } from '../utils/tokens';
@@ -39,6 +42,11 @@ export type AthleteStackParamList = {
   GiveFine: undefined;
   /** Everything you still owe. Reads the fine box itself — no params. */
   PayFine: undefined;
+  /** The team's polls: vote, see results. Opened from Home. */
+  Polls: undefined;
+  /** Ask the squad something. */
+  NewPoll: undefined;
+  Vote: { pollId: string };
   /** The botsjef's saved wheels (prototype — see useWheels). */
   Wheels: undefined;
   /** Make a wheel, or change one when given its id. */
@@ -154,6 +162,22 @@ function AthleteNavigator() {
         <AthleteStack.Screen
           name="PayFine"
           component={PayFineScreen}
+          options={{ presentation: 'modal', contentStyle: { backgroundColor: SURFACE.base } }}
+        />
+        {/* Polls: page sheets, since both scroll. */}
+        <AthleteStack.Screen
+          name="Polls"
+          component={PollsScreen}
+          options={{ presentation: 'modal', contentStyle: { backgroundColor: SURFACE.base } }}
+        />
+        <AthleteStack.Screen
+          name="NewPoll"
+          component={NewPollScreen}
+          options={{ presentation: 'modal', contentStyle: { backgroundColor: SURFACE.base } }}
+        />
+        <AthleteStack.Screen
+          name="Vote"
+          component={VoteScreen}
           options={{ presentation: 'modal', contentStyle: { backgroundColor: SURFACE.base } }}
         />
         {/* The wheel screens: page sheets, like the rest of the fine box. */}

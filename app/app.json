@@ -1,29 +1,30 @@
 {
   "expo": {
-    "name": "Athlink",
+    "name": "Players Lounge",
     "slug": "athlink",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
-    "newArchEnabled": true,
     "scheme": "athlink",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#0B0B0D"
-    },
     "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "com.athlink.app"
+      "supportsTablet": false,
+      "bundleIdentifier": "com.magneengan.playerslounge",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "LSApplicationQueriesSchemes": [
+          "vipps"
+        ]
+      }
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0B0B0D"
       },
-      "package": "com.athlink.app",
-      "edgeToEdgeEnabled": true,
+      "package": "com.magneengan.playerslounge",
       "predictiveBackGestureEnabled": false
     },
     "web": {
@@ -33,7 +34,38 @@
       "expo-secure-store",
       "expo-font",
       "@react-native-community/datetimepicker",
-      "expo-localization"
-    ]
+      "expo-localization",
+      "expo-status-bar",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#0B0B0D",
+          "imageWidth": 200
+        }
+      ],
+      "expo-notifications",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Players Lounge needs your photos so you can share pictures in the team chat.",
+          "cameraPermission": "Players Lounge needs the camera so you can take pictures for the team chat.",
+          "microphonePermission": false
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "1d83aaf3-f093-4bd3-9d8d-a2abf1a6c484"
+      }
+    },
+    "owner": "maginho21",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/1d83aaf3-f093-4bd3-9d8d-a2abf1a6c484"
+    }
   }
 }

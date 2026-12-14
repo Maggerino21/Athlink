@@ -1,7 +1,7 @@
 {
   "landing": {
-    "heroTitle": "The\nfootballer's\ndashboard",
-    "heroSub": "Schedule, feedback and fine box in one place.",
+    "heroTitle": "El espacio\nde los\njugadores",
+    "heroSub": "Bote de multas, chat del equipo y votaciones. Solo jugadores.",
     "joinBtn": "Join",
     "loginBtn": "Log in"
   },
@@ -25,7 +25,7 @@
     "continueBtn": "Continuar",
     "haveAccount": "¿Ya tienes cuenta?",
     "switchLink": "Iniciar sesión",
-    "step2Title": "Crear cuenta",
+    "step2Title": "Sobre ti",
     "fullName": "Nombre completo",
     "fullNamePlaceholder": "Alex Johnson",
     "email": "Correo",
@@ -36,7 +36,7 @@
     "back": "← Atrás",
     "step3AthleteTitle": "Únete a un equipo",
     "step3StaffTitle": "Configura el equipo",
-    "inviteHint": "Pídele el código del equipo a tu entrenador y escríbelo aquí.",
+    "inviteHint": "Introduce el código que te dio un compañero.",
     "inviteLabel": "Código del equipo",
     "invitePlaceholder": "p. ej. 507EA4",
     "newTeam": "Equipo nuevo",
@@ -57,8 +57,16 @@
       "fullNameRequired": "El nombre completo es obligatorio.",
       "emailRequired": "El correo es obligatorio.",
       "passwordTooShort": "La contraseña debe tener al menos 6 caracteres.",
-      "signupFailed": "No se pudo crear la cuenta."
-    }
+      "signupFailed": "No se pudo crear la cuenta.",
+      "codeNotFound": "Ningún equipo tiene ese código. Compruébalo con quien te lo envió."
+    },
+    "chooseTitle": "Empezar",
+    "joinTitle": "Unirme a mi equipo",
+    "joinSub": "Alguien del equipo te dio un código de 6 caracteres.",
+    "createTitle": "Crear un equipo nuevo",
+    "createSub": "Recibes un código de equipo para enviar a todos.",
+    "createHint": "¿Cómo se llama tu equipo? Podrás compartir el código cuando entres.",
+    "joinNamed": "Unirme a {{team}}"
   },
   "language": {
     "label": "Idioma",
@@ -186,7 +194,10 @@
     "matchTomorrow": "mañana",
     "matchInDays": "en {{count}} días",
     "homeShort": "(C)",
-    "awayShort": "(F)"
+    "awayShort": "(F)",
+    "polls": "VOTACIONES",
+    "pollsNone": "todo votado",
+    "pollsWaiting": "por votar"
   },
   "schedule": {
     "title": "Calendario",
@@ -212,7 +223,15 @@
     "noManagerBody": "El cuerpo técnico elige quién lleva el bote.",
     "now": "ahora",
     "goal": "Objetivo",
-    "payNow": "Pagar"
+    "payNow": "Pagar",
+    "claimsTitle": "Te esperan",
+    "claimLine": "{{name}} dice que ha pagado {{amount}} kr",
+    "received": "Recibido",
+    "notReceived": "No recibido",
+    "vippsLabel": "Tu número de Vipps",
+    "vippsMissing": "Añade tu número de Vipps para que los jugadores sepan dónde pagar",
+    "vippsPromptBody": "Los jugadores envían las multas a este número. 8 dígitos.",
+    "save": "Guardar"
   },
   "todo": {
     "title": "Por hacer",
@@ -268,7 +287,9 @@
     "removedBodyClub": "Tu acceso a {{club}} ha terminado. Si crees que es un error, habla con tu entrenador — puede volver a añadirte.",
     "removedBody": "Tu acceso al club ha terminado. Si crees que es un error, habla con tu entrenador.",
     "signOutTitle": "¿Cerrar sesión?",
-    "signOutBody": "Necesitarás tu correo y tu contraseña para volver a entrar."
+    "signOutBody": "Necesitarás tu correo y tu contraseña para volver a entrar.",
+    "invite": "Invitar compañeros",
+    "inviteMessage": "Únete a {{team}} en Players Lounge. Código: {{code}}"
   },
   "pay": {
     "title": "Pagar una multa",
@@ -277,7 +298,19 @@
     "withVipps": "Pagar con Vipps",
     "comingSoon": "Vipps todavía no está conectado. Mientras tanto, paga al encargado como siempre y él lo marcará.",
     "payAll": "Pagar todo",
-    "nothing": "Nada que pagar. Que siga así."
+    "nothing": "Nada que pagar. Que siga así.",
+    "amountTo": "{{amount}} kr para {{name}}",
+    "amountToBox": "{{amount}} kr para el bote",
+    "vippsNumber": "Vipps {{number}}",
+    "copyAndOpen": "Copiar número y abrir Vipps",
+    "howItWorks": "Envía el dinero por Vipps, vuelve y toca el botón de abajo. {{name}} lo confirma cuando le llegue.",
+    "noNumber": "{{name}} aún no ha añadido su número de Vipps. Paga como siempre y luego toca el botón de abajo.",
+    "iPaid": "He pagado {{amount}} kr",
+    "waiting": "Esperando a que {{name}} confirme {{amount}} kr.",
+    "waitingNote": "Cuenta como pagado cuando vea que le ha llegado el dinero.",
+    "takeBack": "Al final no he pagado",
+    "noVipps": "No se pudo abrir Vipps. El número está copiado, así que puedes pegarlo tú.",
+    "failed": "No ha funcionado"
   },
   "wheel": {
     "title": "Ruleta",
@@ -313,5 +346,64 @@
     "landedOn": "La ruleta cayó en",
     "done": "Listo",
     "youHaveSpin": "Tienes una ruleta que girar"
+  },
+  "polls": {
+    "title": "Votaciones",
+    "new": "Nueva votación",
+    "create": "Empezar la votación",
+    "failed": "No ha funcionado",
+    "empty": "Aún no hay votaciones. Pregunta algo al equipo: el mejor del partido, quién trae tarta, dónde comer.",
+    "turnout": "{{count}} de {{total}} han votado",
+    "votes_one": "{{count}} voto",
+    "votes_other": "{{count}} votos",
+    "ended": "Terminada",
+    "endsMinutes": "Termina en {{count}} min",
+    "endsHours": "Termina en {{count}} h",
+    "endsDays_one": "Termina en {{count}} día",
+    "endsDays_other": "Termina en {{count}} días",
+    "secret": "El voto es secreto. El resultado se ve cuando termina.",
+    "noVotes": "Nadie votó.",
+    "yourVote": "tu voto",
+    "endNow": "Terminar ya",
+    "endTitle": "¿Terminar la votación ya?",
+    "endBody": "Todos ven el resultado al momento. Los votos ya dados siguen contando.",
+    "remove": "Quitar",
+    "removeTitle": "¿Quitar esta votación?",
+    "removeBody": "Desaparece para todo el equipo, con todos los votos.",
+    "questionPlaceholder": "Pregunta algo…",
+    "voteFor": "Votar por",
+    "teammates": "Compañeros",
+    "ownAnswers": "Respuestas propias",
+    "teammatesHint": "Todo el equipo está en la lista. Nadie puede votarse a sí mismo.",
+    "answerPlaceholder": "Respuesta {{n}}",
+    "addAnswer": "Añadir respuesta",
+    "ends": "La votación termina",
+    "endPassedTitle": "Elige un final más tarde",
+    "endPassedBody": "La hora de fin ya ha pasado. Elige una hora al menos unos minutos más tarde.",
+    "vote": "Votar",
+    "changeVote": "Cambiar",
+    "you": "tú"
+  },
+  "activities": {
+    "title": "Actividades"
+  },
+  "chat": {
+    "title": "Chat del equipo",
+    "placeholder": "Mensaje",
+    "empty": "Aún no hay mensajes. Saluda al equipo.",
+    "removed": "Mensaje eliminado",
+    "notSent": "No enviado. Toca para reintentar.",
+    "sending": "Enviando…",
+    "copy": "Copiar",
+    "remove": "Quitar",
+    "failed": "No ha funcionado",
+    "mutedTitle": "Chat silenciado",
+    "mutedBody": "No recibirás avisos del chat. Los mensajes se siguen viendo aquí.",
+    "unmutedTitle": "Avisos del chat activados",
+    "choosePhoto": "Elegir foto",
+    "takePhoto": "Hacer foto",
+    "cameraOffTitle": "La cámara está desactivada para Players Lounge",
+    "cameraOffBody": "Actívala en Ajustes para hacer fotos para el chat.",
+    "openSettings": "Abrir Ajustes"
   }
 }

@@ -101,11 +101,26 @@ export interface FineBox {
   feed: FeedItem[];
   /** Oldest first — what "Betal nå" offers to settle. */
   unpaid: UnpaidFine[];
+  /** Where players send money in Vipps: the botsjef's 8-digit number, if set. */
+  vippsNumber: string | null;
+  /** Your "I've paid" that the botsjef has not answered yet. */
+  myClaim: { id: string; amount: number } | null;
+  /** For the botsjef: every unanswered "I've paid" in the club, oldest first. */
+  claims: PaymentClaim[];
+}
+
+export interface PaymentClaim {
+  id: string;
+  athleteId: string;
+  who: string;
+  amount: number;
+  createdAt: string;
 }
 
 const EMPTY: FineBox = {
   loaded: false, hasManager: false, isFineManager: false, managerName: null,
   total: 0, goal: null, owed: 0, paid: 0, leaderboard: [], feed: [], unpaid: [],
+  vippsNumber: null, myClaim: null, claims: [],
 };
 
 const sum = (rows: { amount: number }[] | null | undefined) =>
@@ -172,8 +187,8 @@ export function useFineBox(isActive?: boolean) {
     const club = profile.club_id;
     const me = profile.id;
 
-    const [clubRes, seasonRes, membersRes, myFinesRes, myPaysRes] = await Promise.all([
-      supabase.from('clubs').select('fine_manager_id').eq('id', club).maybeSingle(),
+    const [clubRes, seasonRes, membersRes, myFinesRes, myPaysRes, claimsRes] = await Promise.all([
+      supabase.from('clubs').select('fine_manager_id, fine_vipps_number').eq('id', club).maybeSingle(),
       supabase.from('fine_seasons').select('id, goal_amount, goal_label')
         .eq('club_id', club).is('ended_at', null).maybeSingle(),
       supabase.from('profiles').select('id, full_name').eq('club_id', club).eq('role', 'athlete'),
@@ -184,8 +199,11 @@ export function useFineBox(isActive?: boolean) {
         .eq('athlete_id', me).is('voided_at', null)
         .order('created_at', { ascending: true }),
       supabase.from('fine_payments').select('amount').eq('athlete_id', me),
+      // RLS returns only your own claims — or the whole club's to the botsjef.
+      supabase.from('fine_payment_claims').select('id, athlete_id, amount, created_at')
+        .eq('status', 'pending').order('created_at', { ascending: true }),
     ]);
-    if ([clubRes, seasonRes, membersRes, myFinesRes, myPaysRes].some(r => r.error)) {
+    if ([clubRes, seasonRes, membersRes, myFinesRes, myPaysRes, claimsRes].some(r => r.error)) {
       setBox(keep);
       return;
     }
@@ -193,7 +211,21 @@ export function useFineBox(isActive?: boolean) {
     const names = new Map<string, string>(
       (membersRes.data ?? []).map((p: { id: string; full_name: string | null }) => [p.id, p.full_name ?? 'Unknown']),
     );
-    const manager = (clubRes.data as { fine_manager_id: string | null } | null)?.fine_manager_id ?? null;
+    const clubRow = clubRes.data as { fine_manager_id: string | null; fine_vipps_number: string | null } | null;
+    const manager = clubRow?.fine_manager_id ?? null;
+    type ClaimRow = { id: string; athlete_id: string; amount: number; created_at: string };
+    const claimRows = (claimsRes.data ?? []) as ClaimRow[];
+    const mine = claimRows.find(c => c.athlete_id === me);
+    const payments = {
+      vippsNumber: clubRow?.fine_vipps_number ?? null,
+      myClaim: mine ? { id: mine.id, amount: mine.amount } : null,
+      claims: manager === me
+        ? claimRows.map(c => ({
+            id: c.id, athleteId: c.athlete_id, who: names.get(c.athlete_id) ?? 'Unknown',
+            amount: c.amount, createdAt: c.created_at,
+          }))
+        : [],
+    };
     const season = seasonRes.data as { id: string; goal_amount: number | null; goal_label: string | null } | null;
     const myFines = (myFinesRes.data ?? []) as MyFineRow[];
     const owed = Math.max(0, sum(myFines) - sum(myPaysRes.data));
@@ -204,7 +236,7 @@ export function useFineBox(isActive?: boolean) {
     if (!season) {
       setBox({
         ...EMPTY, loaded: true, hasManager: !!manager, isFineManager: manager === me,
-        managerName: manager ? names.get(manager) ?? null : null, owed, unpaid,
+        managerName: manager ? names.get(manager) ?? null : null, owed, unpaid, ...payments,
       });
       return;
     }
@@ -263,6 +295,7 @@ export function useFineBox(isActive?: boolean) {
       paid: sum(pays.filter(p => p.athlete_id === me)),
       leaderboard,
       feed,
+      ...payments,
     });
   }, [profile?.club_id, profile?.id]);
 

@@ -10,6 +10,13 @@
  * as well. Drawn inside the section it began under the wordmark, which put a
  * hard horizontal seam across the top of the screen.
  *
+ * **Always the same cool blue.** Club colours are gone from the app (Dec
+ * 2026), and so is the old idea of tinting it with the next opponent's colour.
+ *
+ * **`quiet`** is the same light for the other tabs' pages: fainter, and
+ * reaching only about a third of the way down, so it sits behind the title and
+ * is gone before the content starts. Home keeps the full one.
+ *
  * **Matchday** adds a denser layer over the everyday one — more saturated, a
  * brighter core, and a slow breath — so the two can never disagree about where
  * the light sits.
@@ -27,16 +34,19 @@ import Animated, {
 import Svg, { Defs, RadialGradient, Stop, Ellipse } from 'react-native-svg';
 import { hsla } from '../../utils/theme';
 
-/**
- * The light's default hue. A fixture overrides it with **the opposing side's
- * colour** when the club has recorded one, so the room Home sits in takes the
- * colour of whoever is next — see `matches.opponent_color`.
- */
+/** The light's hue: the cool blue. */
 const HUE = 200;
+
+/** How much of the full light the other tabs get, and how far down it reaches. */
+const QUIET_STRENGTH = 0.55;
+const QUIET_REACH = 0.6;
 
 const EASE = Easing.bezier(0.22, 1, 0.36, 1);
 
-export default function HomeBackdrop({ matchday, hue = HUE }: { matchday: boolean; hue?: number }) {
+export default function HomeBackdrop({ matchday = false, quiet = false }: { matchday?: boolean; quiet?: boolean }) {
+  const hue = HUE;
+  const k = quiet ? QUIET_STRENGTH : 1;
+  const reach = quiet ? QUIET_REACH : 1;
   const boost = useSharedValue(matchday ? 1 : 0);
   const breath = useSharedValue(1);
 
@@ -65,7 +75,7 @@ export default function HomeBackdrop({ matchday, hue = HUE }: { matchday: boolea
 
   return (
     <>
-      <Animated.View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: k }]}>
         <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
           <Defs>
             <RadialGradient id="hangA" cx="50%" cy="50%" r="50%">
@@ -81,8 +91,8 @@ export default function HomeBackdrop({ matchday, hue = HUE }: { matchday: boolea
           </Defs>
           {/* Centres sit on the ceiling, so the pools hang from it, and reach
               a little past half way down — the boxes sit in the dark below. */}
-          <Ellipse cx={46} cy={0} rx={96} ry={60} fill="url(#hangA)" />
-          <Ellipse cx={88} cy={0} rx={62} ry={42} fill="url(#hangB)" />
+          <Ellipse cx={46} cy={0} rx={96} ry={60 * reach} fill="url(#hangA)" />
+          <Ellipse cx={88} cy={0} rx={62} ry={42 * reach} fill="url(#hangB)" />
         </Svg>
       </Animated.View>
 

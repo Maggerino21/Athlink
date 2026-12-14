@@ -1,7 +1,7 @@
 {
   "landing": {
-    "heroTitle": "The\nfootballer's\ndashboard",
-    "heroSub": "Schedule, feedback and fine box in one place.",
+    "heroTitle": "The\nplayers'\nlounge",
+    "heroSub": "Fine box, team chat and votes. Players only.",
     "joinBtn": "Join",
     "loginBtn": "Log in"
   },
@@ -25,7 +25,7 @@
     "continueBtn": "Continue",
     "haveAccount": "Already have an account?",
     "switchLink": "Log in",
-    "step2Title": "Create account",
+    "step2Title": "About you",
     "fullName": "Full name",
     "fullNamePlaceholder": "Alex Johnson",
     "email": "Email",
@@ -36,7 +36,7 @@
     "back": "← Back",
     "step3AthleteTitle": "Join a team",
     "step3StaffTitle": "Set up the team",
-    "inviteHint": "Ask your coach for the team code and enter it below.",
+    "inviteHint": "Enter the team code you got from a teammate.",
     "inviteLabel": "Team code",
     "invitePlaceholder": "e.g. 507EA4",
     "newTeam": "➕ New team",
@@ -57,8 +57,16 @@
       "fullNameRequired": "Full name is required.",
       "emailRequired": "Email is required.",
       "passwordTooShort": "Password must be at least 6 characters.",
-      "signupFailed": "Sign up failed."
-    }
+      "signupFailed": "Sign up failed.",
+      "codeNotFound": "No team has that code. Check it with whoever sent it."
+    },
+    "chooseTitle": "Get started",
+    "joinTitle": "Join my team",
+    "joinSub": "Someone on the team gave you a 6-character code.",
+    "createTitle": "Start a new team",
+    "createSub": "You get a team code to send to everyone.",
+    "createHint": "What is your team called? You can share the code once you are in.",
+    "joinNamed": "Join {{team}}"
   },
   "language": {
     "label": "Language",
@@ -186,7 +194,10 @@
     "matchTomorrow": "tomorrow",
     "matchInDays": "in {{count}} days",
     "homeShort": "(H)",
-    "awayShort": "(A)"
+    "awayShort": "(A)",
+    "polls": "POLLS",
+    "pollsNone": "all voted",
+    "pollsWaiting": "to vote on"
   },
   "schedule": {
     "title": "Schedule",
@@ -212,7 +223,15 @@
     "noManagerBody": "Your staff choose who runs the fine box.",
     "now": "now",
     "goal": "Goal",
-    "payNow": "Pay now"
+    "payNow": "Pay now",
+    "claimsTitle": "Waiting for you",
+    "claimLine": "{{name}} says they paid {{amount}} kr",
+    "received": "Got it",
+    "notReceived": "Not received",
+    "vippsLabel": "Your Vipps number",
+    "vippsMissing": "Add your Vipps number so players know where to pay",
+    "vippsPromptBody": "Players send fines to this number. 8 digits.",
+    "save": "Save"
   },
   "todo": {
     "title": "To do",
@@ -268,7 +287,9 @@
     "removedBodyClub": "Your access to {{club}} has ended. If this looks wrong, speak to your coach — they can add you back.",
     "removedBody": "Your club access has ended. If this looks wrong, speak to your coach.",
     "signOutTitle": "Sign out?",
-    "signOutBody": "You will need your email and password to get back in."
+    "signOutBody": "You will need your email and password to get back in.",
+    "invite": "Invite teammates",
+    "inviteMessage": "Join {{team}} on Players Lounge. Team code: {{code}}"
   },
   "pay": {
     "title": "Pay a fine",
@@ -277,7 +298,19 @@
     "withVipps": "Pay with Vipps",
     "comingSoon": "Vipps isn't connected yet. Until it is, pay the botsjef the usual way and they'll tick it off.",
     "payAll": "Pay everything",
-    "nothing": "Nothing to pay. Keep it that way."
+    "nothing": "Nothing to pay. Keep it that way.",
+    "amountTo": "{{amount}} kr to {{name}}",
+    "amountToBox": "{{amount}} kr to the fine box",
+    "vippsNumber": "Vipps {{number}}",
+    "copyAndOpen": "Copy number and open Vipps",
+    "howItWorks": "Send the money in Vipps, then come back and tap the button below. {{name}} confirms when it arrives.",
+    "noNumber": "{{name}} hasn't added a Vipps number yet. Pay them the usual way, then tap the button below.",
+    "iPaid": "I've paid {{amount}} kr",
+    "waiting": "Waiting for {{name}} to confirm {{amount}} kr.",
+    "waitingNote": "It counts as paid once they've seen the money arrive.",
+    "takeBack": "I haven't paid after all",
+    "noVipps": "Couldn't open Vipps. The number is copied, so you can paste it there yourself.",
+    "failed": "That didn't go through"
   },
   "wheel": {
     "title": "Wheel",
@@ -313,5 +346,64 @@
     "landedOn": "The wheel landed on",
     "done": "Done",
     "youHaveSpin": "You have a wheel to spin"
+  },
+  "polls": {
+    "title": "Polls",
+    "new": "New poll",
+    "create": "Start the vote",
+    "failed": "That didn't go through",
+    "empty": "No polls yet. Ask the squad something: Man of the Match, who buys cake, where to eat.",
+    "turnout": "{{count}} of {{total}} voted",
+    "votes_one": "{{count}} vote",
+    "votes_other": "{{count}} votes",
+    "ended": "Ended",
+    "endsMinutes": "Ends in {{count}} min",
+    "endsHours": "Ends in {{count}} h",
+    "endsDays_one": "Ends in {{count}} day",
+    "endsDays_other": "Ends in {{count}} days",
+    "secret": "Votes are secret. Results show when the vote ends.",
+    "noVotes": "Nobody voted.",
+    "yourVote": "your vote",
+    "endNow": "End vote now",
+    "endTitle": "End the vote now?",
+    "endBody": "Everyone sees the result straight away. Votes already in still count.",
+    "remove": "Remove",
+    "removeTitle": "Remove this poll?",
+    "removeBody": "It disappears for the whole squad, votes and all.",
+    "questionPlaceholder": "Ask something…",
+    "voteFor": "Vote for",
+    "teammates": "Teammates",
+    "ownAnswers": "Own answers",
+    "teammatesHint": "The whole squad is on the list. Nobody can vote for themselves.",
+    "answerPlaceholder": "Answer {{n}}",
+    "addAnswer": "Add answer",
+    "ends": "Vote ends",
+    "endPassedTitle": "Pick a later end",
+    "endPassedBody": "The end time has already passed. Choose a time at least a few minutes from now.",
+    "vote": "Vote",
+    "changeVote": "Change",
+    "you": "you"
+  },
+  "activities": {
+    "title": "Activities"
+  },
+  "chat": {
+    "title": "Team chat",
+    "placeholder": "Message",
+    "empty": "No messages yet. Say hi to the team.",
+    "removed": "Message removed",
+    "notSent": "Not sent. Tap to try again.",
+    "sending": "Sending…",
+    "copy": "Copy",
+    "remove": "Remove",
+    "failed": "That didn't go through",
+    "mutedTitle": "Chat muted",
+    "mutedBody": "You won't get notifications from the chat. Messages still show here.",
+    "unmutedTitle": "Chat notifications on",
+    "choosePhoto": "Choose photo",
+    "takePhoto": "Take photo",
+    "cameraOffTitle": "Camera is off for Players Lounge",
+    "cameraOffBody": "Turn it on in Settings to take photos for the chat.",
+    "openSettings": "Open Settings"
   }
 }

@@ -20,7 +20,9 @@
  *   reactions shows nothing at all, instead of five grey glyphs on every card.
  */
 import React, { useCallback, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Dimensions, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Dimensions, RefreshControl, Alert } from 'react-native';
+import type { TFunction } from 'i18next';
+import { supabase } from '../../../lib/supabase';
 import Animated, { ZoomIn, ZoomOut, FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Stop, Text as SvgText } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -32,9 +34,7 @@ import haptics from '../../../utils/haptics';
 import { SURFACE, TEXT, RADIUS } from '../../../utils/tokens';
 import { DISPLAY_FONT, THIN_FONT, LIGHT_FONT, UI_FONT, UI_FONT_REGULAR, FLOURISH_FONT } from '../../../utils/type';
 import { useAuth } from '../../../context/AuthContext';
-import { useFineBox, REACTIONS, type Reaction } from '../useFineBox';
-import { useWheels } from '../useWheels';
-import WheelGraphic from '../WheelGraphic';
+import { useFineBox, notifyFineBoxChanged, REACTIONS, type Reaction, type FineBox } from '../useFineBox';
 import { Ionicons } from '@expo/vector-icons';
 import { weekdayShort, dayMonth } from '../../../utils/format';
 import { useNavigation } from '@react-navigation/native';
@@ -91,13 +91,6 @@ export default function FinesSection({ isActive }: { isActive?: boolean }) {
   const insets = useSafeAreaInsets();
   const { profile } = useAuth();
   const { box, reload, react: writeReaction } = useFineBox(isActive);
-  const { wheels, pending } = useWheels();
-  const myId = useAuth().profile?.id;
-  // Spins the botsjef gave me, waiting to be spun. (Prototype: in memory.)
-  const mySpins = pending
-    .filter(p => p.athleteId === myId)
-    .map(p => ({ spin: p, wheel: wheels.find(w => w.id === p.wheelId) }))
-    .filter((x): x is { spin: typeof x.spin; wheel: NonNullable<typeof x.wheel> } => !!x.wheel);
   const navigation = useNavigation<NativeStackNavigationProp<AthleteStackParamList>>();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -160,6 +153,10 @@ export default function FinesSection({ isActive }: { isActive?: boolean }) {
             </View>
           )}
 
+          {/* The botsjef's to-do: payments players say they've sent, plus where
+              they should send them. Nothing here for anyone else. */}
+          {box.isFineManager && <ManagerCard box={box} t={t} />}
+
           {/* The box itself. One figure, the way Home leads with one. */}
           <View style={styles.card}>
             <Text style={[styles.label, styles.centered]}>{t('fines.inTheBox')}</Text>
@@ -207,26 +204,6 @@ export default function FinesSection({ isActive }: { isActive?: boolean }) {
               </View>
             )}
           </View>
-
-          {/* A spin waiting for you. First thing on the tab, because it is the
-              one thing here you are being asked to do. */}
-          {mySpins.map(({ spin, wheel }) => (
-            <Animated.View key={spin.id} entering={FadeIn.duration(260)} exiting={FadeOut.duration(200)}>
-              <PressableScale
-                style={[styles.card, styles.spinCard]}
-                scaleTo={0.98}
-                haptic="medium"
-                onPress={() => navigation.navigate('SpinWheel', { wheelId: wheel.id, spinId: spin.id })}
-              >
-                <WheelGraphic items={wheel.items} size={52} labels={false} />
-                <View style={styles.spinText}>
-                  <Text style={styles.label}>{t('wheel.youHaveSpin')}</Text>
-                  <Text style={styles.emptyText} numberOfLines={1}>{wheel.name}</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color={TEXT.tertiary} />
-              </PressableScale>
-            </Animated.View>
-          ))}
 
           {/* You. Owed first, because that is what you came to check. */}
           <View style={styles.row}>
@@ -405,14 +382,6 @@ export default function FinesSection({ isActive }: { isActive?: boolean }) {
         {box.isFineManager && (
           <View style={[styles.fabRow, { bottom: insets.bottom + TAB_BAR + 16 }]}>
             <PressableScale
-              style={[styles.fab, styles.fabQuiet]}
-              scaleTo={0.96}
-              haptic="medium"
-              onPress={() => navigation.navigate('Wheels')}
-            >
-              <Text style={styles.fabQuietText}>{t('wheel.title')}</Text>
-            </PressableScale>
-            <PressableScale
               style={styles.fab}
               scaleTo={0.96}
               haptic="medium"
@@ -435,6 +404,99 @@ export default function FinesSection({ isActive }: { isActive?: boolean }) {
  * ~0.28em. An estimate is fine here: it only has to centre a short string, and
  * being a point or two out is invisible.
  */
+/**
+ * The botsjef's card. "Waiting for you" lists each "I've paid" a player has
+ * filed — Got it records the payment, Not received drops the claim. Below it,
+ * the Vipps number players are told to pay, set with one prompt (iOS's
+ * Alert.prompt; the beta is iPhone only — Android needs its own input).
+ */
+function ManagerCard({ box, t }: { box: FineBox; t: TFunction }) {
+  const [answering, setAnswering] = useState<string | null>(null);
+  const claims = box.claims ?? [];
+
+  const answer = async (id: string, received: boolean) => {
+    setAnswering(id);
+    const { error } = await supabase.rpc('resolve_fine_payment_claim', { p_claim_id: id, p_received: received });
+    setAnswering(null);
+    if (error) {
+      haptics.error();
+      Alert.alert(t('pay.failed'), error.message);
+      return;
+    }
+    if (received) haptics.success(); else haptics.soft();
+    notifyFineBoxChanged();
+  };
+
+  const editNumber = () => {
+    Alert.prompt(
+      t('fines.vippsLabel'),
+      t('fines.vippsPromptBody'),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: t('fines.save'),
+          onPress: async (value?: string) => {
+            const { error } = await supabase.rpc('set_fine_vipps_number', { p_number: value ?? '' });
+            if (error) {
+              haptics.error();
+              Alert.alert(t('pay.failed'), error.message);
+              return;
+            }
+            haptics.success();
+            notifyFineBoxChanged();
+          },
+        },
+      ],
+      'plain-text',
+      box.vippsNumber ?? '',
+      'phone-pad',
+    );
+  };
+
+  return (
+    <View style={styles.card}>
+      {claims.length > 0 && (
+        <View style={styles.claims}>
+          <Text style={styles.label}>{t('fines.claimsTitle')}</Text>
+          {claims.map(c => (
+            <Animated.View key={c.id} layout={LinearTransition} exiting={FadeOut} style={styles.claim}>
+              <Text style={styles.claimText}>{t('fines.claimLine', { name: firstName(c.who), amount: kr(c.amount) })}</Text>
+              <View style={styles.claimButtons}>
+                <PressableScale
+                  style={[styles.claimBtn, styles.claimBtnYes]}
+                  scaleTo={0.95}
+                  haptic="none"
+                  onPress={answering ? undefined : () => answer(c.id, true)}
+                >
+                  <Text style={styles.claimBtnYesText}>{t('fines.received')}</Text>
+                </PressableScale>
+                <PressableScale
+                  style={styles.claimBtn}
+                  scaleTo={0.95}
+                  haptic="none"
+                  onPress={answering ? undefined : () => answer(c.id, false)}
+                >
+                  <Text style={styles.claimBtnText}>{t('fines.notReceived')}</Text>
+                </PressableScale>
+              </View>
+            </Animated.View>
+          ))}
+        </View>
+      )}
+
+      <PressableScale style={styles.vippsRow} scaleTo={0.98} onPress={editNumber}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.label}>{t('fines.vippsLabel')}</Text>
+          <Text style={styles.emptyText}>
+            {box.vippsNumber ? box.vippsNumber.replace(/^(\d{3})(\d{2})(\d{3})$/, '$1 $2 $3') : t('fines.vippsMissing')}
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={TEXT.tertiary} />
+      </PressableScale>
+    </View>
+  );
+}
+
 function chromeLayout(text: string, boxWidth: number): { num: number; unit: number } {
   const digits = [...text].filter(c => c !== '\u2009').length;
   const spaces = [...text].filter(c => c === '\u2009').length;
@@ -487,6 +549,19 @@ const styles = StyleSheet.create({
   label: { fontFamily: UI_FONT_REGULAR, fontSize: 14, color: TEXT.primary },
   centered: { textAlign: 'center' },
   emptyText: { fontFamily: UI_FONT_REGULAR, fontSize: 14, color: TEXT.secondary, marginTop: 6 },
+
+  claims: { gap: 10, marginBottom: 18 },
+  claim: { backgroundColor: SURFACE.active, borderRadius: RADIUS.md, padding: 14, gap: 12 },
+  claimText: { fontFamily: UI_FONT, fontSize: 15, color: TEXT.primary },
+  claimButtons: { flexDirection: 'row', gap: 8 },
+  claimBtn: {
+    flex: 1, height: 40, borderRadius: RADIUS.pill, backgroundColor: SURFACE.raised,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  claimBtnYes: { backgroundColor: TEXT.primary },
+  claimBtnText: { fontFamily: UI_FONT, fontSize: 14, color: TEXT.primary },
+  claimBtnYesText: { fontFamily: UI_FONT, fontSize: 14, color: SURFACE.base },
+  vippsRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   chrome: { alignSelf: 'center', marginTop: 2 },
   feedLabel: { marginTop: 8, marginLeft: 4 },
 
@@ -585,8 +660,4 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.pill, backgroundColor: TEXT.primary,
   },
   fabText: { fontFamily: UI_FONT, fontSize: 15, color: SURFACE.base },
-  fabQuiet: { backgroundColor: SURFACE.active },
-  fabQuietText: { fontFamily: UI_FONT, fontSize: 15, color: TEXT.primary },
-  spinCard: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  spinText: { flex: 1, minWidth: 0 },
 });

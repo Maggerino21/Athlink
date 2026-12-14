@@ -1,5 +1,8 @@
 /**
- * HomeScreen — the athlete's three tabs: Home · Schedule · Fines.
+ * HomeScreen — the player's tabs: Home · Schedule · Team chat · Activities · Fines.
+ *
+ * The chat is the one tab whose state lives here (`useChat`): its live channel
+ * and unread badge have to keep running while another tab is showing.
  *
  * There is no Tasks or Feedback tab: what the staff send a player lives on
  * Home while it is open and in Schedule on its day — see useToDo.
@@ -36,11 +39,13 @@
  * `onTabSelected` model below.
  */
 import React, { useState, useEffect, useCallback } from 'react';
-import { Alert, InteractionManager, Modal, StyleSheet, View } from 'react-native';
+import { ActionSheetIOS, Alert, Modal, Share, StyleSheet, View } from 'react-native';
+import { LANGUAGES } from '../../i18n/languages';
 import { StatusBar } from 'expo-status-bar';
 import { Tabs, type TabSelectedEvent } from 'react-native-screens';
 import type { NativeSyntheticEvent } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import * as Notifications from 'expo-notifications';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
 import { useAuth } from '../../context/AuthContext';
@@ -52,9 +57,12 @@ import HomeSection from '../../components/athlete/sections/HomeSection';
 import HomeBackdrop from '../../components/athlete/HomeBackdrop';
 import ScheduleSection from '../../components/athlete/sections/ScheduleSection';
 import FinesSection from '../../components/athlete/sections/FinesSection';
+import ActivitiesSection from '../../components/athlete/sections/ActivitiesSection';
+import ChatSection from '../../components/athlete/sections/ChatSection';
+import { useChat } from '../../components/athlete/useChat';
 import GlassLab from '../dev/GlassLab';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { SURFACE_BASE, hexToHsl } from '../../utils/theme';
+import { SURFACE_BASE } from '../../utils/theme';
 
 /**
  * SF Symbols rather than Ionicons — the native tab bar renders these itself, at
@@ -67,9 +75,11 @@ import { SURFACE_BASE, hexToHsl } from '../../utils/theme';
  * VoiceOver.
  */
 const SECTIONS = [
-  { id: 'this-week', label: 'Home',     sf: 'house',     Component: HomeSection     },
-  { id: 'schedule',  label: 'Schedule', sf: 'calendar',  Component: ScheduleSection },
-  { id: 'fines',     label: 'Fines',    sf: 'banknote',  Component: FinesSection    },
+  { id: 'this-week', label: 'Home',     sf: 'house',     sfOn: 'house.fill',    Component: HomeSection     },
+  { id: 'schedule',  label: 'Schedule', sf: 'rectangle.grid.1x2', sfOn: 'rectangle.grid.1x2.fill', Component: ScheduleSection },
+  { id: 'chat',      label: 'Team chat', sf: 'bubble.left.and.bubble.right', sfOn: 'bubble.left.and.bubble.right.fill', Component: null },
+  { id: 'activities', label: 'Activities', sf: 'dice',   sfOn: 'dice.fill',   Component: ActivitiesSection },
+  { id: 'fines',     label: 'Fines',    sf: 'banknote',  sfOn: 'banknote.fill', Component: FinesSection    },
 ] as const;
 
 function getInitials(name: string) {
@@ -91,7 +101,7 @@ function formatDate() {
 
 export default function HomeScreen() {
   const { t } = useTranslation();
-  const { profile, signOut } = useAuth();
+  const { profile, signOut, refreshProfile } = useAuth();
   const [activeKey, setActiveKey] = useState<string>(SECTIONS[0].id);
   /**
    * Optimistic-concurrency token for the native tab selection, new in
@@ -106,19 +116,16 @@ export default function HomeScreen() {
   const [nextMatchLabel, setNextMatchLabel] = useState<string | null>(null);
   /** Home's light burns brighter on matchday — see HomeBackdrop. */
   const [matchday, setMatchday] = useState(false);
-  /**
-   * The hue of the light, taken from the next opponent's colour when the club
-   * has one. Undefined leaves `HomeBackdrop` on its own default.
-   */
-  const [matchHue, setMatchHue] = useState<number | undefined>(undefined);
   const [glassLabOpen, setGlassLabOpen] = useState(false);
+  const chat = useChat(activeKey === 'chat');
 
   // Tabs mount on first visit and stay mounted. Previously all five mounted at
   // launch and each fired its own query batch, saturating JS exactly as the app
   // became visible.
   const [visited, setVisited] = useState<Set<string>>(() => new Set([SECTIONS[0].id]));
 
-  const clubColor = profile?.club_color ?? '#3B82F6';
+  // Club colours are gone from the app; the avatar wears the backdrop's blue.
+  const clubColor = '#3B82F6';
 
   const loadHeaderData = useCallback(async () => {
     if (!profile) return;
@@ -126,7 +133,7 @@ export default function HomeScreen() {
     if (profile.club_id) {
       supabase
         .from('matches')
-        .select('match_date, opponent_color')
+        .select('match_date')
         .eq('club_id', profile.club_id)
         .eq('status', 'upcoming')
         // Removed fixtures are suppressed, not deleted — see CLAUDE.md.
@@ -142,7 +149,6 @@ export default function HomeScreen() {
           );
           setNextMatchLabel(days === 0 ? i18n.t('home.matchToday') : i18n.t('home.matchInDays', { count: days }));
           setMatchday(days === 0);
-          setMatchHue(data.opponent_color ? hexToHsl(data.opponent_color).h : undefined);
         });
     }
   }, [profile]);
@@ -150,13 +156,29 @@ export default function HomeScreen() {
   useFocusEffect(useCallback(() => { loadHeaderData(); }, [loadHeaderData]));
 
   // Once the first paint is done, quietly mount the rest so switching tabs
-  // never pays a mount cost in front of the user.
+  // never pays a mount cost in front of the user. `requestIdleCallback`, since
+  // RN 0.88 (SDK 58) removed InteractionManager; the timeout makes sure it
+  // still happens if the JS thread never goes idle.
   useEffect(() => {
-    const task = InteractionManager.runAfterInteractions(() => {
+    const handle = requestIdleCallback(() => {
       setVisited(new Set(SECTIONS.map(s => s.id)));
-    });
-    return () => task.cancel();
+    }, { timeout: 1000 });
+    return () => cancelIdleCallback(handle);
   }, []);
+
+  // A tapped notification opens the tab it is about (`data.screen`, set by the
+  // push triggers in supabase/migrations/…_push.sql). `useLastNotificationResponse`
+  // also covers the tap that launched the app from cold.
+  const lastResponse = Notifications.useLastNotificationResponse();
+  useEffect(() => {
+    const screen = lastResponse?.notification.request.content.data?.screen;
+    const key = screen === 'fines' ? 'fines' : screen === 'activities' ? 'activities'
+      : screen === 'chat' ? 'chat' : null;
+    if (key && SECTIONS.some(s => s.id === key)) {
+      setActiveKey(key);
+      setVisited(prev => (prev.has(key) ? prev : new Set(prev).add(key)));
+    }
+  }, [lastResponse]);
 
   const onTabSelected = useCallback((key: string, nextProvenance: number) => {
     setActiveKey(key);
@@ -169,7 +191,6 @@ export default function HomeScreen() {
   // and nothing else on screen doing anything similar. Until there is a real
   // account screen to put this behind, at least ask.
   const confirmSignOut = useCallback(() => {
-    haptics.selection();
     Alert.alert(
       t('account.signOutTitle'),
       t('account.signOutBody'),
@@ -179,6 +200,43 @@ export default function HomeScreen() {
       ]
     );
   }, [signOut, t]);
+
+  /** Bring teammates in: the team code, sent through whatever the player uses. */
+  const inviteTeammates = useCallback(async () => {
+    const { data: code } = await supabase.rpc('my_team_code');
+    if (!code) return;
+    Share.share({
+      message: t('account.inviteMessage', { team: profile?.club_name ?? '', code }),
+    }).catch(() => {});
+  }, [profile?.club_name, t]);
+
+  const pickLanguage = useCallback(() => {
+    const options = [...LANGUAGES.map(l => l.native), t('common.cancel')];
+    ActionSheetIOS.showActionSheetWithOptions(
+      { options, cancelButtonIndex: LANGUAGES.length, title: t('language.label') },
+      async i => {
+        const lang = LANGUAGES[i];
+        if (!lang || !profile) return;
+        i18n.changeLanguage(lang.code);
+        await supabase.from('profiles').update({ language: lang.code }).eq('id', profile.id);
+        refreshProfile();
+      },
+    );
+  }, [profile, refreshProfile, t]);
+
+  /** The avatar is the way to everything about you and the team. */
+  const openAccountMenu = useCallback(() => {
+    haptics.selection();
+    const options = [t('account.invite'), t('language.label'), t('common.signOut'), t('common.cancel')];
+    ActionSheetIOS.showActionSheetWithOptions(
+      { options, cancelButtonIndex: 3, destructiveButtonIndex: 2, title: profile?.club_name ?? undefined },
+      i => {
+        if (i === 0) inviteTeammates();
+        else if (i === 1) pickLanguage();
+        else if (i === 2) confirmSignOut();
+      },
+    );
+  }, [confirmSignOut, inviteTeammates, pickLanguage, profile?.club_name, t]);
 
   const name     = profile?.full_name ?? '';
   const initials = name ? getInitials(name) : '?';
@@ -191,7 +249,7 @@ export default function HomeScreen() {
     clubName: profile?.club_name ?? null,
     dateLabel: formatDate(),
     nextMatchLabel,
-    onAvatarPress: confirmSignOut,
+    onAvatarPress: openAccountMenu,
     onAvatarLongPress: __DEV__
       ? () => { haptics.medium(); setGlassLabOpen(true); }
       : undefined,
@@ -219,23 +277,26 @@ export default function HomeScreen() {
           tabBarMinimizeBehavior: 'onScrollDown',
         }}
       >
-        {SECTIONS.map(({ id, label, sf, Component }) => (
+        {SECTIONS.map(({ id, label, sf, sfOn, Component }) => (
           <Tabs.Screen
             key={id}
             screenKey={id}
             // No visible title, but VoiceOver still needs to say which tab it is.
             tabBarItemAccessibilityLabel={label}
+            badgeValue={id === 'chat' && chat.unread > 0 ? String(chat.unread) : undefined}
             ios={{
               icon: { type: 'sfSymbol', name: sf },
-              selectedIcon: { type: 'sfSymbol', name: sf },
+              selectedIcon: { type: 'sfSymbol', name: sfOn },
             }}
           >
             <AthleteFrame
               {...frameProps}
               variant={id === 'this-week' ? 'brand' : 'bare'}
-              backdrop={id === 'this-week' ? <HomeBackdrop matchday={matchday} hue={matchHue} /> : undefined}
+              backdrop={id === 'this-week' ? <HomeBackdrop matchday={matchday} /> : <HomeBackdrop quiet />}
             >
-              {visited.has(id) ? <Component isActive={activeKey === id} /> : null}
+              {!visited.has(id) ? null
+                : Component ? <Component isActive={activeKey === id} />
+                : <ChatSection chat={chat} />}
             </AthleteFrame>
           </Tabs.Screen>
         ))}

@@ -2,14 +2,15 @@
  * GiveFineScreen — the botsjef hands out a fine, in two steps.
  *
  * 1. **Which fine.** Cards built like Schedule's day cards — a small spaced
- *    label, then the amount set large with a small "kr" beside it — with the
- *    fine type's colour in the name, and as the whole card's fill once picked.
+ *    label, then the amount set large with a small "kr" beside it — each
+ *    filled with its fine type's colour.
  * 2. **Who.** Shorter cards, one per player, numbered players first by squad
  *    number ("#7", in the flourish face), anyone without a number last. Pick
  *    one or several.
  *
- * Both steps have a search field at the top and their button fixed at the
- * bottom, so the next move is always in the same place. The two steps are
+ * Both steps have a search field at the top. Tapping a fine moves straight on
+ * to step 2 — there is no "next" button, since one tap already picked the
+ * one fine. Step 2 has its Give button fixed at the bottom. The two steps are
  * pages in one sheet that slide sideways rather than two stacked sheets: going
  * back is a slide, not a sheet dismissing, and swiping down still closes the
  * whole thing.
@@ -118,9 +119,12 @@ export default function GiveFineScreen({ navigation }: Props) {
     step.value = withTiming(n, SLIDE);
   };
 
+  // Picking a fine IS the step: one fine per give, so the tap answers the
+  // question and slides straight on to who. No "Choose players" button.
   const pickRule = (id: string) => {
     haptics.selection();
-    setRuleId(prev => (prev === id ? null : id));
+    setRuleId(id);
+    goTo(1);
   };
 
   const togglePlayer = (id: string) => {
@@ -172,7 +176,8 @@ export default function GiveFineScreen({ navigation }: Props) {
             <FlatList
               data={shownRules}
               keyExtractor={r => r.id}
-              contentContainerStyle={styles.list}
+              // No button bar under this list, so it clears the home indicator itself.
+              contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 16 }]}
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="on-drag"
               showsVerticalScrollIndicator={false}
@@ -182,19 +187,10 @@ export default function GiveFineScreen({ navigation }: Props) {
                 </Text>
               }
               renderItem={({ item }) => (
-                <FineCard rule={item} selected={item.id === ruleId} onPress={() => pickRule(item.id)} />
+                <FineCard rule={item} onPress={() => pickRule(item.id)} />
               )}
             />
           )}
-
-          <View style={[styles.bottom, { paddingBottom: insets.bottom + 8 }]}>
-            <PrimaryButton
-              label="Choose players"
-              icon="chevron-forward"
-              disabled={!rule}
-              onPress={() => goTo(1)}
-            />
-          </View>
         </View>
 
         {/* ── Step 2: who ────────────────────────────────────────────────── */}
@@ -259,25 +255,24 @@ export default function GiveFineScreen({ navigation }: Props) {
  * where the date sits. "kr" is small and beside the figure rather than stacked
  * at full size — the currency is not news.
  *
- * The colour is in the NAME, and nowhere else until picked. Two things were
- * tried and rejected: a dot on the right (on a card shaped like a day, a dot
- * says "something is on this day", Schedule's own meaning for it) and a strip
- * down the left edge (the stock accent-stripe of generated UI). Text carries
- * colour without adding a shape. Picked, the card takes the fine's colour, the
- * way an event card wears its type's colour when a day opens.
+ * Every card is filled with its fine's colour all the time. There is no
+ * picked state: a tap moves straight on to the players, so the press-in is the
+ * only feedback a card needs. A selected look only ever showed up when you came
+ * back, where it looked stuck rather than chosen.
  */
-function FineCard({ rule, selected, onPress }: { rule: Rule; selected: boolean; onPress: () => void }) {
+function FineCard({ rule, onPress }: { rule: Rule; onPress: () => void }) {
   const accent = fineAccent(rule.id, rule.color);
   return (
     <PressableScale
-      style={[styles.fineCard, selected && { backgroundColor: accent.fill }]}
-      scaleTo={0.98}
+      // `quiet`, not `fill`: a whole list of full-strength fills was too loud.
+      style={[styles.fineCard, { backgroundColor: accent.quiet }]}
+      scaleTo={0.97}
       dim={false}
       haptic="none"
       onPress={onPress}
     >
       <View style={styles.fineBlock}>
-        <Text style={[styles.fineName, { color: selected ? TEXT.primary : accent.ink }]} numberOfLines={2}>
+        <Text style={[styles.fineName, { color: accent.ink }]} numberOfLines={2}>
           {rule.name.toUpperCase()}
         </Text>
         <View style={styles.amountRow}>
@@ -285,7 +280,6 @@ function FineCard({ rule, selected, onPress }: { rule: Rule; selected: boolean; 
           <Text style={styles.fineUnit} allowFontScaling={false}>kr</Text>
         </View>
       </View>
-      {selected && <Ionicons name="checkmark-circle" size={26} color={TEXT.primary} />}
     </PressableScale>
   );
 }

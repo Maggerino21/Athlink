@@ -153,7 +153,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (session?.user.id) await fetchProfile(session.user.id);
   };
 
-  const registerPushToken = async (userId: string) => {
+  const registerPushToken = async (_userId: string) => {
     if (!Device.isDevice) return;
     try {
       const { status: existing } = await Notifications.getPermissionsAsync();
@@ -172,9 +172,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       const { data: tokenData } = await Notifications.getExpoPushTokenAsync();
-      if (tokenData) {
-        await supabase.from('profiles').update({ push_token: tokenData }).eq('id', userId);
-      }
+      // Through set_push_token, which also takes this phone's token off any
+      // other profile — whoever signed in last gets the notifications.
+      if (tokenData) await supabase.rpc('set_push_token', { p_token: tokenData });
     } catch (e) {
       console.warn('[AuthContext] Push token registration failed:', e);
     }
@@ -250,6 +250,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOut = async () => {
+    // A signed-out phone should get no more of this person's notifications.
+    // Best effort: a failure here must never block signing out.
+    await supabase.rpc('set_push_token', { p_token: null }).then(() => {}, () => {});
     await supabase.auth.signOut();
   };
 

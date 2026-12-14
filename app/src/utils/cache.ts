@@ -21,7 +21,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const ROOT = 'athlink:cache:';
-const VERSION = 'v1';
+const VERSION = 'v2';
 const PREFIX = `${ROOT}${VERSION}:`;
 
 const memory = new Map<string, unknown>();

@@ -19,7 +19,8 @@ export interface AthleteFrameProps {
   /**
    * Drawn behind everything in the frame, header included. Home's light hangs
    * from the top of the screen, and inside the section it started under the
-   * wordmark — a hard seam across the top. Only Home passes one.
+   * wordmark — a hard seam across the top. Home passes the full light, the
+   * other tabs a quiet one.
    */
   backdrop?: React.ReactNode;
   /**
@@ -52,6 +53,7 @@ export default function AthleteFrame({
   if (variant === 'bare') {
     return (
       <View style={styles.root}>
+        {backdrop}
         <SafeAreaView style={styles.safeArea} edges={['top']}>
           <View style={styles.content}>{children}</View>
         </SafeAreaView>
@@ -67,7 +69,7 @@ export default function AthleteFrame({
           <View style={styles.brandHeader}>
             <View style={styles.brandRow}>
               <View style={styles.avatarSpacer} />
-              <Text style={styles.wordmark}>Athlink</Text>
+              <Text style={styles.wordmark}>Players Lounge</Text>
               <TouchableOpacity
                 onPress={onAvatarPress}
                 onLongPress={onAvatarLongPress}

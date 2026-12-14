@@ -22,6 +22,8 @@ const DISPLAY_CANDIDATES = {
   Archivo_300Light, Archivo_400Regular, Archivo_500Medium,
   Rajdhani_300Light, Rajdhani_400Regular, Rajdhani_500Medium,
 };
+import * as Notifications from 'expo-notifications';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { AuthProvider } from './src/context/AuthContext';
 import RootNavigator from './src/navigation/RootNavigator';
 
@@ -35,6 +37,17 @@ import RootNavigator from './src/navigation/RootNavigator';
  * until they are shown again.
  */
 enableFreeze(true);
+
+/**
+ * Show a notification that arrives while the app is open, as a banner — iOS
+ * hides them by default. Taps are handled in HomeScreen, which opens the tab a
+ * notification's `data.screen` names.
+ */
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false,
+  }),
+});
 
 export default function App() {
   // Two families on purpose: Space Grotesk carries the wordmark, Inter carries
@@ -52,11 +65,14 @@ export default function App() {
     // inert without it, and it has to carry flex:1 or the tree collapses.
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <AuthProvider>
-          <NavigationContainer>
-            <RootNavigator />
-          </NavigationContainer>
-        </AuthProvider>
+        {/* Keyboard height on the UI thread, for the chat composer. */}
+        <KeyboardProvider>
+          <AuthProvider>
+            <NavigationContainer>
+              <RootNavigator />
+            </NavigationContainer>
+          </AuthProvider>
+        </KeyboardProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

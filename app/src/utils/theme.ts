@@ -135,6 +135,12 @@ export interface MatteAccent {
   fill: string;
   /** The edge of a card filled with `fill`. */
   border: string;
+  /**
+   * `fill` taken halfway back to a plain card (`SURFACE.raised`). For a list
+   * where EVERY card wears its colour — the fines in Give a fine — and `fill`
+   * on all of them at once is too loud. Still opaque.
+   */
+  quiet: string;
 }
 
 /**
@@ -180,6 +186,11 @@ const EARTH_MIX = 0.54;   // ink and marks
  */
 const FILL_MIX = 0.48;
 
+/** `SURFACE.raised` (#19191B), the plain card `quiet` is mixed back toward. */
+const RAISED: RGB = [25, 25, 27];
+/** How far `quiet` goes back toward a plain card. Up = greyer. */
+const QUIET_MIX = 0.5;
+
 type RGB = [number, number, number];
 
 /** HSL → rgb triple. Same maths as `hsla`, without the string. */
@@ -211,12 +222,14 @@ export function matteAccent(hex: string): MatteAccent {
 
   // Pigment, then clay. The lightness of the pigment before mixing is what
   // decides whether the result is a card ground or a label.
+  const fill = mix(hslRgb(h, 52, 32), CLAY_DARK, FILL_MIX);
   const out: MatteAccent = {
     ink:    rgbStr(mix(hslRgb(h, 52, 68), CLAY,      EARTH_MIX - 0.14)),
     edge:   rgbStr(mix(hslRgb(h, 48, 54), CLAY,      EARTH_MIX)),
     wash:   `rgba(${rgbStr(mix(hslRgb(h, 40, 44), CLAY, EARTH_MIX)).slice(4, -1)},0.18)`,
-    fill:   rgbStr(mix(hslRgb(h, 52, 32), CLAY_DARK, FILL_MIX)),
+    fill:   rgbStr(fill),
     border: rgbStr(mix(hslRgb(h, 44, 44), CLAY_DARK, FILL_MIX - 0.10)),
+    quiet:  rgbStr(mix(fill, RAISED, QUIET_MIX)),
   };
   matteCache.set(hex, out);
   return out;
