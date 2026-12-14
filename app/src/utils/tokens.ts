@@ -23,16 +23,22 @@
  * sits behind a card — a glow, a gradient, another card. Each value below is
  * exactly what the old alpha looked like composited onto `base`, so nothing
  * changes on a flat page; it just stops being see-through.
+ *
+ * **Cool and a step darker since Dec 2026.** Every tab now has the blue light
+ * behind its title, and a neutral grey card over it read as a grey slab. The
+ * three surfaces lean faintly toward that blue (hue ~215, barely saturated)
+ * and `raised` dropped from #19191B, so cards sit in the light and still read
+ * as cards on the black below it. The page itself stays neutral.
  */
 export const SURFACE = {
   /** The page itself. Not pure black — see SURFACE_BASE in theme.ts. */
   base: '#0A0A0C',
-  /** A card. The default raised thing. (was white 6% over base) */
-  raised: '#19191B',
-  /** A card that is deliberately quieter — a day with nothing on it. (was 2.5%) */
-  recessed: '#101012',
-  /** A card that is active or current, without resorting to colour. (was 11%) */
-  active: '#252527',
+  /** A card. The default raised thing. */
+  raised: '#13161A',
+  /** A card that is deliberately quieter — a day with nothing on it. */
+  recessed: '#0E1013',
+  /** A card that is active or current, without resorting to colour. */
+  active: '#1F2328',
 } as const;
 
 /** Hairlines and card edges. */
