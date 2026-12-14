@@ -4,7 +4,6 @@ import { useState, useEffect, useCallback } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { AvatarCircle } from '../athletes/AthletesClient';
 import InvitePeople from '../InvitePeople';
-import { CLUB_COLORS } from '@/lib/clubTheme';
 
 /**
  * Club settings and membership.
@@ -31,17 +30,16 @@ type Confirm =
   | { kind: 'restore'; member: Member };
 
 export default function ClubTab({
-  clubId, clubName, clubColor, staffId, isClubManager,
+  clubId, clubName, staffId, isClubManager,
   inviteCode, staffInviteCode, onClubUpdated,
 }: {
   clubId:           string;
   clubName:         string;
-  clubColor:        string;
   staffId:          string;
   isClubManager:    boolean;
   inviteCode:       string | null;
   staffInviteCode:  string | null;
-  onClubUpdated:    (name: string, color: string) => void;
+  onClubUpdated:    (name: string) => void;
 }) {
   const supabase = createClient();
 
@@ -105,7 +103,6 @@ export default function ClubTab({
       <ClubDetails
         clubId={clubId}
         clubName={clubName}
-        clubColor={clubColor}
         canEdit={isClubManager}
         onSaved={onClubUpdated}
       />
@@ -172,24 +169,17 @@ export default function ClubTab({
 }
 
 /* ── Club details ─────────────────────────────────────────────────── */
-function ClubDetails({ clubId, clubName, clubColor, canEdit, onSaved }: {
-  clubId: string; clubName: string; clubColor: string; canEdit: boolean;
-  onSaved: (name: string, color: string) => void;
+function ClubDetails({ clubId, clubName, canEdit, onSaved }: {
+  clubId: string; clubName: string; canEdit: boolean;
+  onSaved: (name: string) => void;
 }) {
   const supabase = createClient();
   const [name,   setName]   = useState(clubName);
-  const [color,  setColor]  = useState(clubColor);
   const [saving, setSaving] = useState(false);
   const [saved,  setSaved]  = useState(false);
   const [error,  setError]  = useState('');
 
-  const dirty = name.trim() !== clubName || color !== clubColor;
-
-  // Clubs created before the curated palette may hold a colour that is no longer offered.
-  // Show it as an extra swatch so their current choice still reads as selected.
-  const swatches = CLUB_COLORS.some(c => c.hex.toLowerCase() === clubColor.toLowerCase())
-    ? CLUB_COLORS
-    : [{ name: 'Current colour', hex: clubColor }, ...CLUB_COLORS];
+  const dirty = name.trim() !== clubName;
 
   useEffect(() => {
     if (!saved) return;
@@ -202,14 +192,14 @@ function ClubDetails({ clubId, clubName, clubColor, canEdit, onSaved }: {
     setSaving(true); setError('');
     const { error: err } = await supabase
       .from('clubs')
-      .update({ name: name.trim(), primary_color: color })
+      .update({ name: name.trim() })
       .eq('id', clubId);
     setSaving(false);
     if (err) { setError('Could not save. Please try again.'); return; }
     setSaved(true);
-    // Hand the new values up so the sidebar and accent colour update immediately.
+    // Hand the new name up so the sidebar updates immediately.
     // Reloading here would reset the dashboard tab and bounce you back to Overview.
-    onSaved(name.trim(), color);
+    onSaved(name.trim());
   }
 
   return (
@@ -222,7 +212,7 @@ function ClubDetails({ clubId, clubName, clubColor, canEdit, onSaved }: {
             width: 40, height: 40, borderRadius: 'var(--radius-sm)', flexShrink: 0,
             background: 'var(--surface-active)', border: '1px solid var(--border-strong)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontWeight: 800, color: clubColor,
+            fontWeight: 800, color: 'var(--text-primary)',
           }}>
             {clubName[0]?.toUpperCase()}
           </div>
@@ -243,29 +233,6 @@ function ClubDetails({ clubId, clubName, clubColor, canEdit, onSaved }: {
               onChange={e => setName(e.target.value)}
               style={{ maxWidth: 340 }}
             />
-          </div>
-
-          <div>
-            <label className="t-label" style={{ display: 'block', marginBottom: 10 }}>Club colour</label>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 9 }}>
-              {swatches.map(c => (
-                <button
-                  key={c.hex}
-                  type="button"
-                  onClick={() => setColor(c.hex)}
-                  title={c.name}
-                  aria-label={c.name}
-                  style={{
-                    width: 30, height: 30, borderRadius: '50%', background: c.hex,
-                    border: 'none', cursor: 'pointer',
-                    outline: color === c.hex ? '2px solid rgba(255,255,255,0.85)' : '2px solid transparent',
-                    outlineOffset: 2,
-                    transform: color === c.hex ? 'scale(1.12)' : 'scale(1)',
-                    transition: 'transform 0.12s, outline-color 0.12s',
-                  }}
-                />
-              ))}
-            </div>
           </div>
 
           {error && <div className="t-small" style={{ color: 'var(--color-danger)' }}>{error}</div>}

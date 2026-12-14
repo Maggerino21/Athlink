@@ -113,13 +113,11 @@ function getInitials(name: string) {
 export default function Sidebar({
   staffName,
   clubName,
-  clubColor,
   activeTab,
   onTabChange,
 }: {
   staffName:    string;
   clubName:     string;
-  clubColor:    string;
   activeTab:    DashTab;
   onTabChange:  (tab: DashTab) => void;
 }) {
@@ -150,15 +148,13 @@ export default function Sidebar({
       {/* Club header */}
       <div style={{ padding: '32px 30px 0' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          {/* The crest stands in for the club, so this circle keeps the colour
-              — it is identity, the way an avatar is. */}
           <div style={{
             width: 36, height: 36,
             borderRadius: 'var(--radius-full)',
-            background: clubColor,
+            background: 'var(--surface-active)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontSize: 14, fontWeight: 700,
-            color: 'var(--accent-on)',
+            color: 'var(--text-primary)',
             flexShrink: 0,
           }}>
             {clubName[0]?.toUpperCase()}

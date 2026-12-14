@@ -132,7 +132,7 @@ export function HomeView({ data, clubName, inviteCode, staffInviteCode, onTabCha
               noAthletesYet={data?.athleteCount === 0}
             />
           )}
-          <button className="btn-accent" onClick={() => onTabChange('new')}>
+          <button className="btn-primary" onClick={() => onTabChange('new')}>
             <PlusIcon /> New event
           </button>
         </div>
@@ -158,14 +158,14 @@ export function HomeView({ data, clubName, inviteCode, staffInviteCode, onTabCha
   );
 }
 
-/* ── 1. Next match — the one card in the club's colour ───────────────── */
+/* ── 1. Next match — the loudest card on the page ─────────────────────── */
 
 function NextMatchCard({ match, squad, onTabChange }: {
   match?: MatchRow; squad: number; onTabChange: (t: DashTab) => void;
 }) {
   if (!match) {
     return (
-      <article className="card card-accent">
+      <article className="card card-feature">
         <div className="card-title">Next match</div>
         <div style={{ marginTop: 'auto', fontSize: 'clamp(30px, 2.6vw, 44px)', fontWeight: 300, letterSpacing: '-0.035em', lineHeight: 1.05 }}>
           Nothing scheduled
@@ -182,7 +182,7 @@ function NextMatchCard({ match, squad, onTabChange }: {
   const kickoff = new Date(match.match_date);
 
   return (
-    <article className="card card-accent">
+    <article className="card card-feature">
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         <div className="card-title">Next match</div>
         <span style={onAccentPill}>{when}</span>
@@ -220,10 +220,10 @@ function AccentRow({ label, value, strong }: { label: string; value: string; str
   return (
     <div style={{
       display: 'flex', justifyContent: 'space-between', gap: 16, fontSize: 13, padding: '10px 0',
-      borderTop: '1px solid color-mix(in srgb, var(--accent-on) 16%, transparent)',
+      borderTop: '1px solid var(--border-default)',
     }}>
       <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-        <i style={{ width: 9, height: 9, borderRadius: 3, background: 'var(--accent-on)', opacity: strong ? 1 : 0.3 }} />
+        <i style={{ width: 9, height: 9, borderRadius: 3, background: 'var(--text-primary)', opacity: strong ? 1 : 0.3 }} />
         {label}
       </span>
       <span style={{ textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{value}</span>
@@ -233,7 +233,7 @@ function AccentRow({ label, value, strong }: { label: string; value: string; str
 
 /** A filled pill in the card's own ink — the "Tomorrow" chip and the empty-state action. */
 const onAccentPill: React.CSSProperties = {
-  background: 'var(--accent-on)', color: 'var(--accent-solid)',
+  background: 'var(--fill-strong)', color: 'var(--ink)',
   fontSize: 12, fontWeight: 600, fontFamily: 'inherit',
   padding: '6px 12px', borderRadius: 'var(--radius-full)', border: 'none', cursor: 'pointer',
   whiteSpace: 'nowrap',
@@ -514,7 +514,7 @@ function WeekCard({ days, byDay, onTabChange }: {
               style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
               <span style={{ fontSize: 11, color: 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums' }}>{n || ''}</span>
               <div
-                className={i === 0 ? 'hatch-accent' : undefined}
+                className={i === 0 ? 'hatch-today' : undefined}
                 style={{
                   width: '100%', maxWidth: 34, borderRadius: 8,
                   // An empty day still gets a stub, so the week reads as seven days.

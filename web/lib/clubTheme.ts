@@ -1,9 +1,9 @@
 /**
- * Club colour palette and accent derivation.
+ * Club colour palette and colour maths.
  *
- * Single source of truth: the dashboard layout derives these on the server for the initial
- * paint, and DashboardShell re-derives them on the client when a manager changes the colour.
- * Both call accentTokens() so the two can never drift apart.
+ * The web app no longer draws the club colour anywhere (2026-12-10). The palette survives
+ * because signup still samples a badge onto it (`badgeColor.ts`) and stores the result in
+ * `clubs.primary_color`, which the phone uses to tint its tab bar.
  */
 
 /* ── Palette ──────────────────────────────────────────────────────────
@@ -33,11 +33,6 @@ export const CLUB_COLORS: { name: string; hex: string }[] = [
   { name: 'Teal',       hex: '#14B8A6' },
 ];
 
-/** The app background these colours have to survive against — keep in sync with --bg-base. */
-const BG: RGB = [0x0b, 0x0b, 0x0d];
-/** WCAG AA for normal text. */
-const MIN_TEXT_CONTRAST = 4.5;
-
 type RGB = [number, number, number];
 
 /* ── Colour maths ─────────────────────────────────────────────────── */
@@ -47,9 +42,6 @@ export function hexToRgb(hex: string): RGB {
   const n = [0, 2, 4].map(i => parseInt(f.slice(i, i + 2), 16));
   return (n.some(Number.isNaN) ? [99, 102, 241] : n) as RGB;
 }
-
-const toHex = ([r, g, b]: RGB) =>
-  '#' + [r, g, b].map(v => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0')).join('');
 
 /** WCAG relative luminance. */
 function luminance([r, g, b]: RGB): number {
@@ -93,44 +85,6 @@ export function nearestClubColor(hex: string): { name: string; hex: string } {
     if (d < bestD) { bestD = d; best = c; }
   }
   return best;
-}
-
-/* ── Accent tokens ────────────────────────────────────────────────── */
-/**
- * A club colour has to do two incompatible jobs: be the brand fill, and be legible as text
- * on a near-black background. A deep red that reads as Liverpool fails badly as 13px text.
- *
- * So we split it:
- *   --accent-solid  the true club colour, for fills and button backgrounds
- *   --accent        a version guaranteed readable on --bg-base, for text and icon strokes
- *   --accent-on     black or white, for labels sitting ON --accent-solid
- *
- * For most of the palette --accent === --accent-solid; only the dark entries shift, which
- * is what lets Deep red and Navy stay genuinely dark instead of being flattened to pastels.
- */
-export function accentTokens(clubColor: string) {
-  const solid = hexToRgb(clubColor);
-
-  // Lighten toward white, preserving hue, until it clears the text threshold.
-  let readable: RGB = [...solid] as RGB;
-  for (let i = 0; i < 100 && contrastRatio(readable, BG) < MIN_TEXT_CONTRAST; i++) {
-    readable = readable.map(v => v + (255 - v) * 0.04) as RGB;
-  }
-
-  // Whichever of black/white is more legible on the solid colour.
-  const onSolid =
-    contrastRatio([255, 255, 255], solid) >= contrastRatio([0, 0, 0], solid) ? '#FFFFFF' : '#000000';
-
-  // Three, not six. The tinted `--accent-subtle` / `--accent-border` / `--accent-glow`
-  // are gone with the UI pass (2026-10-01): club colour is drawn in two places —
-  // the hairline down the sidebar and the crest circle — and "selected" is a
-  // brighter surface everywhere else. `--accent` survives for anything that has
-  // to set the colour as readable *text*.
-  return {
-    '--accent-solid':  clubColor,
-    '--accent':        toHex(readable.map(Math.round) as RGB),
-    '--accent-on':     onSolid,
-  } as Record<string, string>;
 }
 
 /* ── Matte accent ─────────────────────────────────────────────────────

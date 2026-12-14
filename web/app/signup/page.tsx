@@ -4,7 +4,6 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
-import { CLUB_COLORS } from '@/lib/clubTheme';
 import { suggestColorsFromBadge } from '@/lib/badgeColor';
 
 /* ── Types ──────────────────────────────────────────────────────────── */
@@ -59,9 +58,10 @@ export default function SignupPage() {
   // Club
   const [sport,      setSport]      = useState<Sport>(SPORTS[0]);
   const [clubName,   setClubName]   = useState('');
+  // Not shown anywhere on the web. Sampled silently from the badge and stored
+  // because the phone still tints its tab bar with it.
   const [clubColor,  setClubColor]  = useState('#3B82F6');
   const [team,       setTeam]       = useState<ApiTeam | null>(null);
-  const [suggested,  setSuggested]  = useState<{ name: string; hex: string }[]>([]);
 
   // Account
   const [fullName,   setFullName]   = useState('');
@@ -72,7 +72,7 @@ export default function SignupPage() {
   const [loading, setLoading] = useState(false);
   const [error,   setError]   = useState('');
 
-  const reset = () => { setTeam(null); setSuggested([]); setError(''); };
+  const reset = () => { setTeam(null); setError(''); };
 
   /* ── Submit — one signUp call carries the whole club ─────────────── */
   async function submit() {
@@ -203,7 +203,6 @@ export default function SignupPage() {
             setClubName(t.name);
             setStep('review');
             const s = t.logo ? await suggestColorsFromBadge(t.logo) : [];
-            setSuggested(s);
             if (s.length) setClubColor(s[0].hex);
           }}
           onManual={() => { reset(); setStep('manual'); }}
@@ -215,9 +214,6 @@ export default function SignupPage() {
           team={team}
           clubName={clubName}
           setClubName={setClubName}
-          color={clubColor}
-          setColor={setClubColor}
-          suggested={suggested}
           onBack={() => { reset(); setStep('team'); }}
           onNext={() => setStep('account')}
         />
@@ -228,8 +224,6 @@ export default function SignupPage() {
           sport={sport}
           clubName={clubName}
           setClubName={setClubName}
-          color={clubColor}
-          setColor={setClubColor}
           onBack={() => setStep(sport.hasFixtures ? 'team' : 'sport')}
           onNext={() => setStep('account')}
         />
@@ -418,14 +412,11 @@ function TeamStep({
 
 /* ── Step 3: review the matched team ────────────────────────────────── */
 function ReviewStep({
-  team, clubName, setClubName, color, setColor, suggested, onBack, onNext,
+  team, clubName, setClubName, onBack, onNext,
 }: {
   team: ApiTeam;
   clubName: string;
   setClubName: (v: string) => void;
-  color: string;
-  setColor: (v: string) => void;
-  suggested: { name: string; hex: string }[];
   onBack: () => void;
   onNext: () => void;
 }) {
@@ -463,7 +454,7 @@ function ReviewStep({
         borderRadius: 'var(--radius-xl)', padding: '26px 24px', marginBottom: 14,
         display: 'flex', alignItems: 'center', gap: 18,
       }}>
-        <Badge url={team.logo} name={team.name} size={64} color={color} />
+        <Badge url={team.logo} name={team.name} size={64} />
         <div style={{ minWidth: 0 }}>
           <div className="t-heading" style={{ color: 'var(--text-primary)' }}>{team.name}</div>
           <div className="t-small" style={{ color: 'var(--text-tertiary)', marginTop: 4 }}>
@@ -477,15 +468,6 @@ function ReviewStep({
           onChange={e => setClubName(e.target.value)} />
       </Card>
 
-      <Card label="Club colour">
-        {suggested.length > 0 && (
-          <p className="t-small" style={{ color: 'var(--text-tertiary)', margin: '0 0 12px', lineHeight: 1.6 }}>
-            Looks like <strong style={{ color: 'var(--text-secondary)' }}>{suggested[0].name.toLowerCase()}</strong>{' '}
-            from the badge. Change it if that&rsquo;s not right.
-          </p>
-        )}
-        <Swatches value={color} onChange={setColor} highlight={suggested.map(s => s.hex)} />
-      </Card>
 
       <Card label="Upcoming matches">
         {fixtures === null ? (
@@ -523,13 +505,11 @@ function ReviewStep({
 
 /* ── Step 3b: manual setup ──────────────────────────────────────────── */
 function ManualStep({
-  sport, clubName, setClubName, color, setColor, onBack, onNext,
+  sport, clubName, setClubName, onBack, onNext,
 }: {
   sport: Sport;
   clubName: string;
   setClubName: (v: string) => void;
-  color: string;
-  setColor: (v: string) => void;
   onBack: () => void;
   onNext: () => void;
 }) {
@@ -556,9 +536,6 @@ function ManualStep({
         {touched && !valid && <ErrorLine msg="Your club needs a name." />}
       </Card>
 
-      <Card label="Club colour">
-        <Swatches value={color} onChange={setColor} />
-      </Card>
 
       <button
         onClick={() => (valid ? onNext() : setTouched(true))}
@@ -573,7 +550,7 @@ function ManualStep({
 }
 
 /* ── Shared pieces ──────────────────────────────────────────────────── */
-function Badge({ url, name, size, color }: { url: string | null; name: string; size: number; color?: string }) {
+function Badge({ url, name, size }: { url: string | null; name: string; size: number }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => { setFailed(false); }, [url]);
 
@@ -581,15 +558,14 @@ function Badge({ url, name, size, color }: { url: string | null; name: string; s
     .slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
 
   // Newer teams often have no crest (Bodø/Glimt Women, for one) and the CDN 404s cleanly,
-  // so fall back to a circle in the club colour rather than a broken image.
+  // so fall back to a plain initials circle rather than a broken image.
   if (failed || !url) {
     return (
       <div style={{
         width: size, height: size, borderRadius: '50%', flexShrink: 0,
-        background: color ? `${color}22` : 'var(--surface-hover)',
-        border: `1px solid ${color ?? 'var(--border-default)'}`,
+        background: 'var(--surface-hover)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        fontSize: size * 0.36, fontWeight: 800, color: color ?? 'var(--text-secondary)',
+        fontSize: size * 0.36, fontWeight: 800, color: 'var(--text-secondary)',
       }}>
         {initials}
       </div>
@@ -601,33 +577,6 @@ function Badge({ url, name, size, color }: { url: string | null; name: string; s
       src={url} alt="" width={size} height={size} onError={() => setFailed(true)}
       style={{ width: size, height: size, objectFit: 'contain', flexShrink: 0 }}
     />
-  );
-}
-
-function Swatches({ value, onChange, highlight = [] }: {
-  value: string; onChange: (hex: string) => void; highlight?: string[];
-}) {
-  return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-      {CLUB_COLORS.map(({ name, hex }) => {
-        const active = value.toLowerCase() === hex.toLowerCase();
-        const isSuggested = highlight.some(h => h.toLowerCase() === hex.toLowerCase());
-        return (
-          <button
-            key={hex} type="button" onClick={() => onChange(hex)} title={name} aria-label={name}
-            style={{
-              width: 32, height: 32, borderRadius: '50%', background: hex, border: 'none',
-              cursor: 'pointer', position: 'relative',
-              outline: active ? '2px solid rgba(255,255,255,0.85)'
-                     : isSuggested ? '2px dashed rgba(255,255,255,0.45)' : '2px solid transparent',
-              outlineOffset: 2,
-              transform: active ? 'scale(1.14)' : 'scale(1)',
-              transition: 'transform 0.12s, outline-color 0.12s',
-            }}
-          />
-        );
-      })}
-    </div>
   );
 }
 

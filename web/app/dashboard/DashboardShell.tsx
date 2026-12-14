@@ -8,23 +8,10 @@ import CalendarTab from './tabs/CalendarTab';
 import NewEventTab from './tabs/NewEventTab';
 import GroupsTab   from './tabs/GroupsTab';
 import ClubTab     from './tabs/ClubTab';
-import { accentTokens } from '@/lib/clubTheme';
 import { syncFixtures, isSyncStale } from '@/lib/syncFixtures';
 import FeedbackTab from './tabs/FeedbackTab';
 import TasksTab    from './tabs/TasksTab';
 import ProfileTab  from './tabs/ProfileTab';
-
-/** Rewrites the accent variables the dashboard layout set server-side. They live on
- *  #dashboard-root rather than :root, so they must be set on that same element to win
- *  for its descendants. Uses the same accentTokens() as the layout, so the two cannot
- *  produce different results. */
-function applyAccent(color: string) {
-  const root = document.getElementById('dashboard-root');
-  if (!root) return;
-  for (const [key, value] of Object.entries(accentTokens(color))) {
-    root.style.setProperty(key, value);
-  }
-}
 
 export default function DashboardShell({
   staffName,
@@ -33,7 +20,6 @@ export default function DashboardShell({
   staffLanguage,
   staffJoinedAt,
   clubName,
-  clubColor,
   inviteCode,
   staffInviteCode,
   isClubManager,
@@ -48,7 +34,6 @@ export default function DashboardShell({
   staffLanguage:    string;
   staffJoinedAt:    string;
   clubName:         string;
-  clubColor:        string;
   inviteCode:       string | null;
   staffInviteCode:  string | null;
   isClubManager:    boolean;
@@ -63,9 +48,9 @@ export default function DashboardShell({
   const [name,         setName]         = useState(staffName);
   const [prefilledDate, setPrefilledDate] = useState<string | undefined>(undefined);
 
-  // Club name and colour can be edited on the Club tab. Holding them here lets the
-  // sidebar and theme update immediately, with no reload to knock you off the page.
-  const [club, setClub] = useState({ name: clubName, color: clubColor });
+  // The club name can be edited on the Club tab. Holding it here lets the sidebar
+  // update immediately, with no reload to knock you off the page.
+  const [club, setClub] = useState({ name: clubName });
 
   // Fixtures are pulled in here rather than at signup: at signup there may be no session
   // yet (email confirmation), and a club can link a team later from the Club page. Running
@@ -81,9 +66,8 @@ export default function DashboardShell({
     void syncFixtures(externalTeamId);
   }, [externalTeamId, externalSyncedAt]);
 
-  function handleClubUpdated(name: string, color: string) {
-    setClub({ name, color });
-    applyAccent(color);
+  function handleClubUpdated(name: string) {
+    setClub({ name });
   }
 
   function handleAddEvent(date: string) {
@@ -109,7 +93,6 @@ export default function DashboardShell({
       <Sidebar
         staffName={name}
         clubName={club.name}
-        clubColor={club.color}
         activeTab={tab}
         onTabChange={handleTabChange}
       />
@@ -141,7 +124,6 @@ export default function DashboardShell({
           <ClubTab
             clubId={clubId}
             clubName={club.name}
-            clubColor={club.color}
             staffId={staffId}
             isClubManager={isClubManager}
             inviteCode={inviteCode}

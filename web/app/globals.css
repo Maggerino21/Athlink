@@ -13,9 +13,9 @@
    1. **Surfaces are opaque.** No `rgba` fills, no backdrop blur, no glass.
       A translucent card picks up whatever sits behind it and nothing in the
       app has a settled colour.
-   2. **No gradients, and no club colour as atmosphere.** Club colour is
-      spent once, deliberately: Home's next-match card and its main button
-      (2026-10-03). Never as a background, a glow, a tint or a border.
+   2. **No club colour, anywhere** (2026-12-10). The web app is greyscale
+      plus event colours. The one atmosphere is the canvas light below — a
+      fixed blue, the phone's Home light, never the club's colour.
    3. **"Current" is weight and brightness, not colour** — a brighter
       surface, a stronger edge. Never a tint.
 
@@ -107,16 +107,12 @@
      a 22px corner reads as a box; at 26 it reads as an object. */
   --radius-card: 26px;
 
-  /* ── Club colour.
-     Injected by the dashboard layout. Drawn on Home's next-match card, Home's
-     main button, the crest circles and the "today" bar in the week chart —
-     nowhere else. Everything else is greyscale. ── */
-  --accent-solid: #6B7280;  /* the true club colour — fills */
-  --accent-on:    #FFFFFF;  /* a label sitting ON --accent-solid */
-  /* Readable on the canvas, for the rare case something sets the club colour
-     as *text*. Nothing uses it today; `accentTokens()` still derives it because
-     the contrast search is the part that would be easy to get wrong later. */
-  --accent:       #6B7280;
+  /* ── The canvas light. Home's light on the phone (hue 200, hung from the
+     ceiling), turned well down: a desktop window is mostly empty, and at the
+     phone's strength it would be the loudest thing on the page. ── */
+  --glow-core: hsla(200, 95%, 58%, 0.22);
+  --glow-wide: hsla(212, 90%, 56%, 0.11);
+  --glow-side: hsla(190, 95%, 60%, 0.09);
 }
 
 /* ── Base reset ──────────────────────────────────────────────────── */
@@ -124,6 +120,14 @@
 
 html, body {
   height: 100%;
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* The ground is html's alone. Painted on body too, it would cover the light
+   below — a z-index -1 layer sits under in-flow backgrounds. */
+html {
   background-color: var(--bg-canvas-bottom);
   /* Fixed, so the light stays with the window rather than scrolling with a
      long table. */
@@ -133,9 +137,35 @@ html, body {
     var(--bg-canvas-bottom) 100%
   );
   background-attachment: fixed;
-  color: var(--text-primary);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+}
+
+/* The light. Its own fixed layer so it can be blurred — radial gradients alone
+   end in visible rings at this strength — and so it never scrolls with a page.
+   z-index -1 puts it above the canvas fill and under everything else. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: -10vh -10vw auto;
+  height: 90vh;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(48% 62% at 58% 0%,  var(--glow-core) 0%, transparent 70%),
+    radial-gradient(70% 80% at 40% 0%,  var(--glow-wide) 0%, transparent 72%),
+    radial-gradient(30% 50% at 88% 12%, var(--glow-side) 0%, transparent 70%);
+  filter: blur(60px);
+}
+
+/* Grain over the light, as on the phone's logged-out screen: a pool this wide
+   and this faint bands into steps on a good panel without it. */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 /* ── Skeleton pulse ──────────────────────────────────────────────── */
@@ -217,9 +247,9 @@ html, body {
   min-width: 0;
   overflow: hidden;
 }
-/* The loud card. The club's colour, used once, on the thing the week is
-   organised around. Labels on it use --accent-on, never a guessed white. */
-.card-accent { background: var(--accent-solid); color: var(--accent-on); }
+/* The loud card — the thing the week is organised around. Brightness, not
+   colour: the brightest dark surface on the page. */
+.card-feature { background: var(--surface-active); color: var(--text-primary); }
 /* The light card. Dark ink on a warm off-white — the second step of emphasis. */
 .card-light  { background: var(--surface-light); color: var(--ink); }
 
@@ -245,18 +275,6 @@ html, body {
 }
 .btn-outline:hover { background: var(--surface-hover); }
 
-/* The one club-coloured button: the page's main action, on Home only. */
-.btn-accent {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  height: 44px; padding: 0 22px;
-  border-radius: var(--radius-full);
-  font-size: 14px; font-weight: 600; font-family: inherit;
-  background: var(--accent-solid); color: var(--accent-on);
-  border: none; cursor: pointer;
-  transition: opacity 0.15s;
-}
-.btn-accent:hover { opacity: 0.88; }
-
 /* The dark pill on a light card — Home's arrow button, grown into an action. */
 .btn-ink {
   display: flex; align-items: center; justify-content: center; gap: 8px;
@@ -280,9 +298,9 @@ html, body {
 .cal-cell:hover { background: var(--surface-hover); }
 
 /* Diagonal stripes — "this one", in a chart, without a second colour. */
-.hatch-accent {
-  background: repeating-linear-gradient(-45deg, var(--accent-solid) 0 4px, transparent 4px 8px);
-  box-shadow: inset 0 0 0 1.5px var(--accent-solid);
+.hatch-today {
+  background: repeating-linear-gradient(-45deg, var(--fill-strong) 0 4px, transparent 4px 8px);
+  box-shadow: inset 0 0 0 1.5px var(--fill-strong);
 }
 .hatch-danger {
   background: repeating-linear-gradient(-45deg, var(--color-danger) 0 3px, transparent 3px 6px);

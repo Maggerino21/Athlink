@@ -345,7 +345,7 @@ export default function CalendarTab({
               </div>
             )}
           </div>
-          <button className="btn-accent" onClick={() => onAddEvent?.(activeDate ?? todayStr)}>
+          <button className="btn-primary" onClick={() => onAddEvent?.(activeDate ?? todayStr)}>
             <PlusIcon /> New event
           </button>
         </div>
@@ -385,15 +385,15 @@ export default function CalendarTab({
                   background: isActive ? 'var(--surface-active)' : undefined,
                 }}
               >
-                {/* Today is the one club-coloured mark on the page — the same
-                    "today" Home's week chart draws. */}
+                {/* Today is a near-white circle — brightness, not colour, the
+                    same "today" Home's week chart draws. */}
                 <span style={{
                   width: 28, height: 28, marginLeft: -6, marginTop: -4,
                   borderRadius: 'var(--radius-full)',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   fontSize: 13, fontWeight: isToday ? 600 : 500, fontVariantNumeric: 'tabular-nums',
-                  background: isToday ? 'var(--accent-solid)' : 'transparent',
-                  color: isToday ? 'var(--accent-on)'
+                  background: isToday ? 'var(--fill-strong)' : 'transparent',
+                  color: isToday ? 'var(--ink)'
                     : current ? (isActive ? 'var(--text-primary)' : 'var(--text-secondary)')
                     : 'var(--text-disabled)',
                 }}>

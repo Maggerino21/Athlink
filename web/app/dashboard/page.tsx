@@ -14,7 +14,6 @@ export default async function DashboardPage() {
       staffLanguage={profile.language ?? 'en'}
       staffJoinedAt={profile.created_at}
       clubName={profile.clubs?.name ?? 'Your Club'}
-      clubColor={profile.clubs?.primary_color ?? '#6366F1'}
       inviteCode={profile.clubs?.invite_code ?? null}
       staffInviteCode={profile.staff_invite_code}
       isClubManager={profile.is_club_manager}
