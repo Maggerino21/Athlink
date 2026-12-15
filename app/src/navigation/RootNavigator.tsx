@@ -10,6 +10,7 @@ import EventDetailScreen from '../screens/athlete/EventDetailScreen';
 import BriefingScreen from '../screens/athlete/BriefingScreen';
 import GiveFineScreen from '../screens/athlete/GiveFineScreen';
 import FineFormScreen from '../screens/athlete/FineFormScreen';
+import MatchFormScreen from '../screens/athlete/MatchFormScreen';
 import ToDoScreen from '../screens/athlete/ToDoScreen';
 import PayFineScreen from '../screens/athlete/PayFineScreen';
 import WheelsScreen from '../screens/athlete/WheelsScreen';
@@ -45,6 +46,11 @@ export type AthleteStackParamList = {
   FineForm:
     | { kind: 'rule'; id?: string; name?: string; amount?: number }
     | { kind: 'goal'; label?: string | null; amount?: number };
+  /**
+   * Add a match (`date`: a YYYY-MM-DD to start kick-off on, from a day card), or
+   * change one (`id`). `fromSheet`: opened over its event sheet, which closes with it.
+   */
+  MatchForm: { id?: string; date?: string; fromSheet?: boolean } | undefined;
   /** Everything you still owe. Reads the fine box itself — no params. */
   PayFine: undefined;
   /** The team's polls: vote, see results. Opened from Home. */
@@ -167,6 +173,11 @@ function AthleteNavigator() {
         <AthleteStack.Screen
           name="FineForm"
           component={FineFormScreen}
+          options={{ presentation: 'modal', contentStyle: { backgroundColor: SURFACE.base } }}
+        />
+        <AthleteStack.Screen
+          name="MatchForm"
+          component={MatchFormScreen}
           options={{ presentation: 'modal', contentStyle: { backgroundColor: SURFACE.base } }}
         />
         <AthleteStack.Screen

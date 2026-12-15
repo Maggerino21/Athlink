@@ -205,7 +205,9 @@
     "todayLabel": "Today",
     "goToDate": "Go to date",
     "go": "Go",
-    "dayOf": "Day {{day}} of {{total}}"
+    "dayOf": "Day {{day}} of {{total}}",
+    "homeVs": "vs {{opponent}}",
+    "awayVs": "Away vs {{opponent}}"
   },
   "fines": {
     "title": "Fines",
@@ -434,5 +436,23 @@
     "goalNote": "Everyone sees how close the box is.",
     "goalRemove": "Remove the goal",
     "goalRemoveBody": "The box keeps its money. Only the goal goes."
+  },
+  "matchForm": {
+    "newTitle": "New match",
+    "editTitle": "Edit match",
+    "opponentPlaceholder": "Opponent",
+    "home": "Home",
+    "away": "Away",
+    "kickoff": "Kick-off",
+    "locationPlaceholder": "Pitch or ground (optional)",
+    "notesPlaceholder": "Comment (optional)",
+    "add": "Add match",
+    "save": "Save",
+    "remove": "Remove match",
+    "removeTitle": "Remove the match against {{opponent}}?",
+    "removeBody": "It disappears from everyone's calendar. Nothing else is touched.",
+    "failed": "Couldn't save the match",
+    "gone": "This match no longer exists.",
+    "providerNote": "Opponent, kick-off and home/away come from the fixture list and update by themselves."
   }
 }

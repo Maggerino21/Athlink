@@ -22,6 +22,7 @@ import { supabase } from '../../../lib/supabase';
 import { readCache, writeCache } from '../../../utils/cache';
 import PressableScale from '../../ui/PressableScale';
 import { TopFade } from '../HomeBackdrop';
+import { onCalendarChanged } from '../../../utils/calendarBus';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { SharedValue } from 'react-native-reanimated';
@@ -465,7 +466,8 @@ export default function ScheduleSection({ isActive }: { isActive: boolean }) {
       ...(matchData ?? []).map((m: any) => ({
         id: m.id,
         type: 'match' as EventType,
-        title: `${m.is_home === false ? 'Away vs' : 'vs'} ${m.opponent}`,
+        title: m.is_home === false ? i18n.t('schedule.awayVs', { opponent: m.opponent }) : i18n.t('schedule.homeVs', { opponent: m.opponent }),
+        opponent: m.opponent,
         start_time: localTime(m.match_date),
         location: m.location ?? null,
         description: null,
@@ -541,6 +543,8 @@ export default function ScheduleSection({ isActive }: { isActive: boolean }) {
   const loadRef = useRef(load);
   loadRef.current = load;
   useEffect(() => onToDoChanged(() => { loadRef.current(true); }), []);
+  // A match added or changed in its sheet.
+  useEffect(() => onCalendarChanged(() => { loadRef.current(true); }), []);
 
   /**
    * Leaving the section puts it back to its defaults.
@@ -615,6 +619,15 @@ export default function ScheduleSection({ isActive }: { isActive: boolean }) {
             accessibilityLabel={t('schedule.goToDate')}
           >
             <Ionicons name="calendar-outline" size={15} color={TEXT.secondary} />
+          </TouchableOpacity>
+          {/* Add a match. Anyone on the team can — see MatchFormScreen. */}
+          <TouchableOpacity
+            style={styles.headerBtn}
+            onPress={() => navigation.navigate('MatchForm')}
+            activeOpacity={0.7}
+            accessibilityLabel={t('matchForm.newTitle')}
+          >
+            <Ionicons name="add" size={16} color={TEXT.secondary} />
           </TouchableOpacity>
         </View>
       </View>
@@ -1099,6 +1112,9 @@ const DayCard = React.memo(function DayCard({
             </View>
           </TouchableOpacity>
 
+          {/* A match on this day. Not on past days — there is nothing to plan. */}
+          {!isPast && <AddMatch ymd={day.dateStr} />}
+
           {/* Only the open day mounts the animation. A collapsed card used to
               carry two shared values, an effect and an animated style for a
               reveal it was not showing — twenty-nine wasted copies per month. */}
@@ -1110,6 +1126,29 @@ const DayCard = React.memo(function DayCard({
     </View>
   );
 });
+
+// ── AddMatch ───────────────────────────────────────────────────────────────────
+
+/**
+ * The + in a day card's corner: a new match, kick-off already on this day.
+ * Its own component so each card takes the navigator from context rather than
+ * a prop threaded through every month page.
+ */
+function AddMatch({ ymd }: { ymd: string }) {
+  const navigation = useNavigation<NativeStackNavigationProp<AthleteStackParamList>>();
+  const { t } = useTranslation();
+  return (
+    <TouchableOpacity
+      style={styles.addMatch}
+      onPress={() => navigation.navigate('MatchForm', { date: ymd })}
+      activeOpacity={0.6}
+      hitSlop={10}
+      accessibilityLabel={t('matchForm.newTitle')}
+    >
+      <Ionicons name="add" size={20} color={TEXT.tertiary} />
+    </TouchableOpacity>
+  );
+}
 
 // ── DayReveal ──────────────────────────────────────────────────────────────────
 
@@ -1314,6 +1353,14 @@ const styles = StyleSheet.create({
 
   // ── What is on, as a hint
   dotRow: { flexDirection: 'row', alignItems: 'center', gap: 9, flexShrink: 0 },
+  // Top-right corner, clear of the dots (centred on the right edge).
+  addMatch: {
+    position: 'absolute', top: 12, right: 12,
+    width: 32, height: 32, borderRadius: RADIUS.pill,
+    alignItems: 'center', justifyContent: 'center',
+    // Recessed, so it reads on both an ordinary card and today's lighter one.
+    backgroundColor: SURFACE.recessed,
+  },
   bigDot: { width: 13, height: 13, borderRadius: RADIUS.pill },
 
   // ── The day, opened

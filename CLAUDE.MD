@@ -549,6 +549,15 @@ Dev-only data in a dev-only project.
 |---|---|---|
 | `coach@test.no` | `test1234` | Staff, club "FC United" |
 
+### Test team — Testlaget IL
+
+The cup-beta test team, made through the phone signup on 2026-12-11. Athlete code `E9C749`.
+
+| Email | Password | Role |
+|---|---|---|
+| `kaptein@lounge.test` | `lounge2026` | Test Kaptein — **team admin** (created the team) |
+| `magne@pl.demo` | Magne's own | Magne — **fine manager** (moved from Test Kaptein for testing, 2026-12-14) |
+
 ### Demo club — Bodø/Glimt
 
 A real squad because an empty screen reads as a prototype. Seeded **through the signup

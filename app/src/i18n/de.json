@@ -205,7 +205,9 @@
     "todayLabel": "Heute",
     "goToDate": "Zu einem Datum",
     "go": "Los",
-    "dayOf": "Tag {{day}} von {{total}}"
+    "dayOf": "Tag {{day}} von {{total}}",
+    "homeVs": "gegen {{opponent}}",
+    "awayVs": "Auswärts gegen {{opponent}}"
   },
   "fines": {
     "title": "Strafen",
@@ -434,5 +436,23 @@
     "goalNote": "Alle sehen, wie nah die Kasse dran ist.",
     "goalRemove": "Ziel entfernen",
     "goalRemoveBody": "Das Geld bleibt in der Kasse. Nur das Ziel verschwindet."
+  },
+  "matchForm": {
+    "newTitle": "Neues Spiel",
+    "editTitle": "Spiel bearbeiten",
+    "opponentPlaceholder": "Gegner",
+    "home": "Heim",
+    "away": "Auswärts",
+    "kickoff": "Anstoß",
+    "locationPlaceholder": "Platz (optional)",
+    "notesPlaceholder": "Kommentar (optional)",
+    "add": "Spiel hinzufügen",
+    "save": "Speichern",
+    "remove": "Spiel entfernen",
+    "removeTitle": "Spiel gegen {{opponent}} entfernen?",
+    "removeBody": "Es verschwindet aus allen Kalendern. Sonst ändert sich nichts.",
+    "failed": "Spiel konnte nicht gespeichert werden",
+    "gone": "Dieses Spiel gibt es nicht mehr.",
+    "providerNote": "Gegner, Anstoß und Heim/Auswärts kommen aus dem Spielplan und aktualisieren sich selbst."
   }
 }

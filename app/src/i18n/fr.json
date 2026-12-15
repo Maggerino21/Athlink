@@ -205,7 +205,9 @@
     "todayLabel": "Aujourd'hui",
     "goToDate": "Aller à une date",
     "go": "Aller",
-    "dayOf": "Jour {{day}} sur {{total}}"
+    "dayOf": "Jour {{day}} sur {{total}}",
+    "homeVs": "contre {{opponent}}",
+    "awayVs": "À l'extérieur contre {{opponent}}"
   },
   "fines": {
     "title": "Amendes",
@@ -434,5 +436,23 @@
     "goalNote": "Tout le monde voit où en est la caisse.",
     "goalRemove": "Retirer l'objectif",
     "goalRemoveBody": "L'argent reste dans la caisse. Seul l'objectif disparaît."
+  },
+  "matchForm": {
+    "newTitle": "Nouveau match",
+    "editTitle": "Modifier le match",
+    "opponentPlaceholder": "Adversaire",
+    "home": "Domicile",
+    "away": "Extérieur",
+    "kickoff": "Coup d'envoi",
+    "locationPlaceholder": "Terrain (facultatif)",
+    "notesPlaceholder": "Commentaire (facultatif)",
+    "add": "Ajouter le match",
+    "save": "Enregistrer",
+    "remove": "Retirer le match",
+    "removeTitle": "Retirer le match contre {{opponent}} ?",
+    "removeBody": "Il disparaît du calendrier de tout le monde. Rien d'autre ne change.",
+    "failed": "Impossible d'enregistrer le match",
+    "gone": "Ce match n'existe plus.",
+    "providerNote": "L'adversaire, le coup d'envoi et domicile/extérieur viennent du calendrier officiel et se mettent à jour seuls."
   }
 }

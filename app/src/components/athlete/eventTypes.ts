@@ -38,6 +38,8 @@ export interface CalEvent {
   meet_location?: string | null;
   notes?: string | null;
   opponent_logo_url?: string | null;
+  /** Set on matches: the opponent's name alone, for anything that names it. */
+  opponent?: string;
   is_home?: boolean | null;
   /** The opposing club's colour, when the club has recorded one. */
   opponent_color?: string | null;

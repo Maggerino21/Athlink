@@ -205,7 +205,9 @@
     "todayLabel": "Hoy",
     "goToDate": "Ir a una fecha",
     "go": "Ir",
-    "dayOf": "Día {{day}} de {{total}}"
+    "dayOf": "Día {{day}} de {{total}}",
+    "homeVs": "vs {{opponent}}",
+    "awayVs": "Fuera vs {{opponent}}"
   },
   "fines": {
     "title": "Multas",
@@ -434,5 +436,23 @@
     "goalNote": "Todos ven lo cerca que está el bote.",
     "goalRemove": "Quitar el objetivo",
     "goalRemoveBody": "El dinero se queda en el bote. Solo se va el objetivo."
+  },
+  "matchForm": {
+    "newTitle": "Nuevo partido",
+    "editTitle": "Editar partido",
+    "opponentPlaceholder": "Rival",
+    "home": "Local",
+    "away": "Visitante",
+    "kickoff": "Inicio",
+    "locationPlaceholder": "Campo (opcional)",
+    "notesPlaceholder": "Comentario (opcional)",
+    "add": "Añadir partido",
+    "save": "Guardar",
+    "remove": "Quitar partido",
+    "removeTitle": "¿Quitar el partido contra {{opponent}}?",
+    "removeBody": "Desaparece del calendario de todos. No cambia nada más.",
+    "failed": "No se pudo guardar el partido",
+    "gone": "Este partido ya no existe.",
+    "providerNote": "El rival, el inicio y local/visitante vienen del calendario oficial y se actualizan solos."
   }
 }

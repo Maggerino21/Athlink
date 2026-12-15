@@ -19,6 +19,7 @@
  * "unassigned" from "assigned to someone else" under RLS.
  */
 import React, { useCallback, useEffect, useState } from 'react';
+import { onCalendarChanged } from '../../../utils/calendarBus';
 import { View, Text, StyleSheet, ScrollView, RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -184,6 +185,8 @@ export default function HomeSection({ isActive }: { isActive?: boolean }) {
   // On mount and each time the tab comes back into view. This used to be two
   // effects that both fired on mount, so every launch queried Home twice.
   useEffect(() => { if (isActive !== false) fetchData(); }, [isActive, fetchData]);
+  // A match added or changed from Schedule: the next one may have moved.
+  useEffect(() => onCalendarChanged(() => { fetchData(); }), [fetchData]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);

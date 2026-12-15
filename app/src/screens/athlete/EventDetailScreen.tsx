@@ -18,8 +18,13 @@
  * rest of the app follows — colour means the type of thing, and nothing else.
  */
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Image, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, Image, Dimensions, Alert } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { Ionicons } from '@expo/vector-icons';
+import PressableScale from '../../components/ui/PressableScale';
+import haptics from '../../utils/haptics';
+import { supabase } from '../../lib/supabase';
+import { notifyCalendarChanged } from '../../utils/calendarBus';
 import { useTranslation } from 'react-i18next';
 import { longDate as fullDate } from '../../utils/format';
 import { eventAccent } from '../../components/athlete/eventTypes';
@@ -59,15 +64,44 @@ function longDate(ymd: string): string {
   return fullDate(new Date(y, m - 1, d));
 }
 
-export default function EventDetailScreen({ route }: Props) {
+export default function EventDetailScreen({ route, navigation }: Props) {
   const { t } = useTranslation();
   const { event } = route.params;
   const accent = eventAccent(event.type);
   const isMatch = event.source === 'match';
   const [crestFailed, setCrestFailed] = useState(false);
 
-  const category = event.type.charAt(0).toUpperCase() + event.type.slice(1);
+  // The type's own name in the user's language — it used to be the raw key, so
+  // a Norwegian squad read "Match".
+  const category = t(`eventType.${event.type}`, { defaultValue: event.type.charAt(0).toUpperCase() + event.type.slice(1) });
   const showCrest = isMatch && !!event.opponent_logo_url && !crestFailed;
+
+  // Straight from the sheet — no need to open the form to remove a match.
+  const opponent = event.opponent ?? event.title;
+  const removeMatch = () => {
+    Alert.alert(
+      t('matchForm.removeTitle', { opponent }),
+      t('matchForm.removeBody'),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: t('matchForm.remove'),
+          style: 'destructive',
+          onPress: async () => {
+            const { error } = await supabase.rpc('remove_match', { p_id: event.id });
+            if (error) {
+              haptics.error();
+              Alert.alert(t('matchForm.failed'), error.message);
+              return;
+            }
+            haptics.success();
+            notifyCalendarChanged();
+            navigation.goBack();
+          },
+        },
+      ],
+    );
+  };
 
   return (
     <View style={[styles.root, { backgroundColor: accent.fill }]}>
@@ -135,6 +169,24 @@ export default function EventDetailScreen({ route }: Props) {
               {isMatch ? event.notes : event.description}
             </Text>
           </>
+        ) : null}
+
+        {/* Anyone on the team can fix a fixture (see MatchFormScreen). */}
+        {isMatch ? (
+          <View style={styles.actions}>
+            <PressableScale
+              style={styles.edit}
+              scaleTo={0.95}
+              onPress={() => navigation.navigate('MatchForm', { id: event.id, fromSheet: true })}
+            >
+              <Ionicons name="create-outline" size={16} color="rgba(255,255,255,0.85)" />
+              <Text style={styles.editText}>{t('matchForm.editTitle')}</Text>
+            </PressableScale>
+            <PressableScale style={styles.edit} scaleTo={0.95} haptic="none" onPress={removeMatch}>
+              <Ionicons name="trash-outline" size={16} color="rgba(255,255,255,0.85)" />
+              <Text style={styles.editText}>{t('matchForm.remove')}</Text>
+            </PressableScale>
+          </View>
         ) : null}
       </View>
     </View>
@@ -222,4 +274,12 @@ const styles = StyleSheet.create({
     fontFamily: UI_FONT, fontSize: 15, lineHeight: 23,
     color: 'rgba(255,255,255,0.82)',
   },
+
+  actions: { flexDirection: 'row', gap: 8, marginTop: 24 },
+  edit: {
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+    paddingHorizontal: 14, paddingVertical: 9,
+    borderRadius: RADIUS.pill, backgroundColor: 'rgba(0,0,0,0.22)',
+  },
+  editText: { fontFamily: UI_FONT, fontSize: 14, color: 'rgba(255,255,255,0.85)' },
 });

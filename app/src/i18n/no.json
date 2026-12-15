@@ -205,7 +205,9 @@
     "todayLabel": "I dag",
     "goToDate": "Gå til dato",
     "go": "Gå",
-    "dayOf": "Dag {{day}} av {{total}}"
+    "dayOf": "Dag {{day}} av {{total}}",
+    "homeVs": "mot {{opponent}}",
+    "awayVs": "Borte mot {{opponent}}"
   },
   "fines": {
     "title": "Bøter",
@@ -434,5 +436,23 @@
     "goalNote": "Alle ser hvor nær kassa er.",
     "goalRemove": "Fjern sparemålet",
     "goalRemoveBody": "Pengene blir i kassa. Bare målet forsvinner."
+  },
+  "matchForm": {
+    "newTitle": "Ny kamp",
+    "editTitle": "Endre kamp",
+    "opponentPlaceholder": "Motstander",
+    "home": "Hjemme",
+    "away": "Borte",
+    "kickoff": "Avspark",
+    "locationPlaceholder": "Bane (valgfritt)",
+    "notesPlaceholder": "Kommentar (valgfritt)",
+    "add": "Legg til kamp",
+    "save": "Lagre",
+    "remove": "Fjern kampen",
+    "removeTitle": "Fjerne kampen mot {{opponent}}?",
+    "removeBody": "Den forsvinner fra alles kalender. Ingenting annet endres.",
+    "failed": "Fikk ikke lagret kampen",
+    "gone": "Denne kampen finnes ikke lenger.",
+    "providerNote": "Motstander, avspark og hjemme/borte kommer fra terminlista og oppdateres av seg selv."
   }
 }
