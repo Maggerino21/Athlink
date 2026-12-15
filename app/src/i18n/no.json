@@ -303,7 +303,8 @@
     "signOutTitle": "Logge ut?",
     "signOutBody": "Du trenger e-posten og passordet ditt for å komme inn igjen.",
     "invite": "Inviter lagkamerater",
-    "inviteMessage": "Bli med i {{team}} på Players Lounge. Lagkode: {{code}}"
+    "inviteMessage": "Bli med i {{team}} på Players Lounge. Lagkode: {{code}}",
+    "inviteMessageLink": "Bli med i {{team}} på Players Lounge.\n\n1. Last ned appen: {{link}}\n2. Registrer deg med lagkode {{code}}"
   },
   "pay": {
     "title": "Betal bot",

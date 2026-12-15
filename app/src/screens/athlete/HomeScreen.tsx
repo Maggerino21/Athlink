@@ -54,6 +54,7 @@ import { supabase } from '../../lib/supabase';
 import haptics from '../../utils/haptics';
 import AthleteFrame from '../../components/athlete/AthleteFrame';
 import HomeSection from '../../components/athlete/sections/HomeSection';
+import { APP_DOWNLOAD_URL } from '../../utils/links';
 import HomeBackdrop, { BackdropLight } from '../../components/athlete/HomeBackdrop';
 import ScheduleSection from '../../components/athlete/sections/ScheduleSection';
 import FinesSection from '../../components/athlete/sections/FinesSection';
@@ -205,8 +206,13 @@ export default function HomeScreen() {
   const inviteTeammates = useCallback(async () => {
     const { data: code } = await supabase.rpc('my_team_code');
     if (!code) return;
+    // With a download link, one message is enough: install, then sign up with
+    // the code. Without one, the code alone.
+    const team = profile?.club_name ?? '';
     Share.share({
-      message: t('account.inviteMessage', { team: profile?.club_name ?? '', code }),
+      message: APP_DOWNLOAD_URL
+        ? t('account.inviteMessageLink', { team, code, link: APP_DOWNLOAD_URL })
+        : t('account.inviteMessage', { team, code }),
     }).catch(() => {});
   }, [profile?.club_name, t]);
 

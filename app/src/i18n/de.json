@@ -303,7 +303,8 @@
     "signOutTitle": "Abmelden?",
     "signOutBody": "Du brauchst E-Mail und Passwort, um wieder hineinzukommen.",
     "invite": "Mitspieler einladen",
-    "inviteMessage": "Tritt {{team}} bei Players Lounge bei. Teamcode: {{code}}"
+    "inviteMessage": "Tritt {{team}} bei Players Lounge bei. Teamcode: {{code}}",
+    "inviteMessageLink": "Tritt {{team}} bei Players Lounge bei.\n\n1. App laden: {{link}}\n2. Mit Teamcode {{code}} registrieren"
   },
   "pay": {
     "title": "Strafe zahlen",

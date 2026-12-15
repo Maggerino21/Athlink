@@ -303,7 +303,8 @@
     "signOutTitle": "Sign out?",
     "signOutBody": "You will need your email and password to get back in.",
     "invite": "Invite teammates",
-    "inviteMessage": "Join {{team}} on Players Lounge. Team code: {{code}}"
+    "inviteMessage": "Join {{team}} on Players Lounge. Team code: {{code}}",
+    "inviteMessageLink": "Join {{team}} on Players Lounge.\n\n1. Get the app: {{link}}\n2. Sign up with team code {{code}}"
   },
   "pay": {
     "title": "Pay a fine",

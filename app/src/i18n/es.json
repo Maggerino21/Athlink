@@ -303,7 +303,8 @@
     "signOutTitle": "¿Cerrar sesión?",
     "signOutBody": "Necesitarás tu correo y tu contraseña para volver a entrar.",
     "invite": "Invitar compañeros",
-    "inviteMessage": "Únete a {{team}} en Players Lounge. Código: {{code}}"
+    "inviteMessage": "Únete a {{team}} en Players Lounge. Código: {{code}}",
+    "inviteMessageLink": "Únete a {{team}} en Players Lounge.\n\n1. Descarga la app: {{link}}\n2. Regístrate con el código {{code}}"
   },
   "pay": {
     "title": "Pagar una multa",
