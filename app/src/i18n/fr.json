@@ -231,7 +231,17 @@
     "vippsLabel": "Ton numéro Vipps",
     "vippsMissing": "Ajoute ton numéro Vipps pour que les joueurs sachent où payer",
     "vippsPromptBody": "Les joueurs envoient leurs amendes à ce numéro. 8 chiffres.",
-    "save": "Enregistrer"
+    "save": "Enregistrer",
+    "recordPayment": "Enregistrer un paiement",
+    "recordPaymentSub": "En liquide, ou un paiement que personne n'a signalé",
+    "recordWho": "Qui a payé ?",
+    "nobodyOwes": "Personne ne doit rien pour le moment.",
+    "recordTitle": "{{name}} a payé",
+    "recordBody": "Doit {{amount}} kr. Combien est rentré ?",
+    "recordBodyNone": "Ne doit rien pour le moment. Combien est rentré ?",
+    "removeFine": "Retirer l'amende",
+    "removeFineBody": "{{name}} doit {{amount}} kr de moins, et l'amende quitte la liste. L'argent déjà payé reste dans la caisse.",
+    "setGoal": "Fixer un objectif"
   },
   "todo": {
     "title": "À faire",
@@ -265,7 +275,9 @@
     "give": "Mettre l'amende",
     "giveToMany": "Mettre l'amende à {{count}} joueurs",
     "pickPlayer": "Choisis un joueur",
-    "failed": "L'amende n'a pas été enregistrée"
+    "failed": "L'amende n'a pas été enregistrée",
+    "newFine": "Nouvelle amende",
+    "holdHint": "Maintiens une amende appuyée pour la modifier ou la retirer."
   },
   "eventType": {
     "training": "Entraînement",
@@ -405,5 +417,22 @@
     "cameraOffTitle": "L'appareil photo est désactivé pour Players Lounge",
     "cameraOffBody": "Active-le dans Réglages pour prendre des photos pour le chat.",
     "openSettings": "Ouvrir Réglages"
+  },
+  "fineForm": {
+    "newTitle": "Nouvelle amende",
+    "editTitle": "Modifier l'amende",
+    "namePlaceholder": "Pour quoi ? Ex. En retard",
+    "add": "Ajouter l'amende",
+    "save": "Enregistrer",
+    "failed": "Ça n'a pas marché",
+    "historyNote": "Les amendes déjà données gardent leur nom et leur montant.",
+    "remove": "Retirer de la liste",
+    "removeTitle": "Retirer « {{name}} » ?",
+    "removeBody": "Elle disparaît de Donner une amende. Les amendes déjà données restent.",
+    "goalTitle": "Objectif",
+    "goalPlaceholder": "Pour quoi économisez-vous ? Ex. Soirée de Noël",
+    "goalNote": "Tout le monde voit où en est la caisse.",
+    "goalRemove": "Retirer l'objectif",
+    "goalRemoveBody": "L'argent reste dans la caisse. Seul l'objectif disparaît."
   }
 }

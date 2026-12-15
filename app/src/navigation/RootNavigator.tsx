@@ -9,6 +9,7 @@ import HomeScreen from '../screens/athlete/HomeScreen';
 import EventDetailScreen from '../screens/athlete/EventDetailScreen';
 import BriefingScreen from '../screens/athlete/BriefingScreen';
 import GiveFineScreen from '../screens/athlete/GiveFineScreen';
+import FineFormScreen from '../screens/athlete/FineFormScreen';
 import ToDoScreen from '../screens/athlete/ToDoScreen';
 import PayFineScreen from '../screens/athlete/PayFineScreen';
 import WheelsScreen from '../screens/athlete/WheelsScreen';
@@ -40,6 +41,10 @@ export type AthleteStackParamList = {
   EventDetail: { event: CalEvent };
   /** The botsjef hands out a fine. Opened from the Fines tab. */
   GiveFine: undefined;
+  /** The botsjef adds, changes or removes a fine on the list, or sets the pot goal. */
+  FineForm:
+    | { kind: 'rule'; id?: string; name?: string; amount?: number }
+    | { kind: 'goal'; label?: string | null; amount?: number };
   /** Everything you still owe. Reads the fine box itself — no params. */
   PayFine: undefined;
   /** The team's polls: vote, see results. Opened from Home. */
@@ -158,6 +163,11 @@ function AthleteNavigator() {
             presentation: 'modal',
             contentStyle: { backgroundColor: SURFACE.base },
           }}
+        />
+        <AthleteStack.Screen
+          name="FineForm"
+          component={FineFormScreen}
+          options={{ presentation: 'modal', contentStyle: { backgroundColor: SURFACE.base } }}
         />
         <AthleteStack.Screen
           name="PayFine"

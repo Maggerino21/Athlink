@@ -107,7 +107,14 @@ export interface FineBox {
   myClaim: { id: string; amount: number } | null;
   /** For the botsjef: every unanswered "I've paid" in the club, oldest first. */
   claims: PaymentClaim[];
+  /**
+   * For the botsjef: what each player owes, across all seasons like `owed`,
+   * most first. Optional so a box cached before it existed still reads.
+   */
+  debts?: Debt[];
 }
+
+export interface Debt { id: string; name: string; owed: number }
 
 export interface PaymentClaim {
   id: string;
@@ -216,7 +223,7 @@ export function useFineBox(isActive?: boolean) {
     type ClaimRow = { id: string; athlete_id: string; amount: number; created_at: string };
     const claimRows = (claimsRes.data ?? []) as ClaimRow[];
     const mine = claimRows.find(c => c.athlete_id === me);
-    const payments = {
+    const payments: Pick<FineBox, 'vippsNumber' | 'myClaim' | 'claims' | 'debts'> = {
       vippsNumber: clubRow?.fine_vipps_number ?? null,
       myClaim: mine ? { id: mine.id, amount: mine.amount } : null,
       claims: manager === me
@@ -226,6 +233,30 @@ export function useFineBox(isActive?: boolean) {
           }))
         : [],
     };
+    // The botsjef records payments, so they need everyone's debt, not just
+    // their own. Two small reads, skipped for everyone else.
+    let debts: Debt[] = [];
+    if (manager === me) {
+      const [allFines, allPays] = await Promise.all([
+        supabase.from('fines').select('athlete_id, amount').eq('club_id', club).is('voided_at', null),
+        supabase.from('fine_payments').select('athlete_id, amount').eq('club_id', club),
+      ]);
+      if (!allFines.error && !allPays.error) {
+        const bal = new Map<string, number>();
+        for (const f of (allFines.data ?? []) as { athlete_id: string; amount: number }[]) {
+          bal.set(f.athlete_id, (bal.get(f.athlete_id) ?? 0) + f.amount);
+        }
+        for (const p of (allPays.data ?? []) as { athlete_id: string; amount: number }[]) {
+          bal.set(p.athlete_id, (bal.get(p.athlete_id) ?? 0) - p.amount);
+        }
+        debts = [...bal.entries()]
+          .filter(([id, owed]) => owed > 0 && names.has(id))
+          .map(([id, owed]) => ({ id, name: names.get(id)!, owed }))
+          .sort((a, b) => b.owed - a.owed);
+      }
+    }
+    payments.debts = debts;
+
     const season = seasonRes.data as { id: string; goal_amount: number | null; goal_label: string | null } | null;
     const myFines = (myFinesRes.data ?? []) as MyFineRow[];
     const owed = Math.max(0, sum(myFines) - sum(myPaysRes.data));

@@ -231,7 +231,17 @@
     "vippsLabel": "Vipps-nummeret ditt",
     "vippsMissing": "Legg inn Vipps-nummeret ditt så spillerne vet hvor de skal betale",
     "vippsPromptBody": "Spillerne sender bøter til dette nummeret. 8 siffer.",
-    "save": "Lagre"
+    "save": "Lagre",
+    "recordPayment": "Registrer betaling",
+    "recordPaymentSub": "Kontant, eller betaling ingen har meldt",
+    "recordWho": "Hvem har betalt?",
+    "nobodyOwes": "Ingen skylder noe nå.",
+    "recordTitle": "{{name}} har betalt",
+    "recordBody": "Skylder {{amount}} kr. Hvor mye kom inn?",
+    "recordBodyNone": "Skylder ikke noe nå. Hvor mye kom inn?",
+    "removeFine": "Fjern boten",
+    "removeFineBody": "{{name}} skylder {{amount}} kr mindre, og boten forsvinner fra lista. Penger som alt er betalt, blir i kassa.",
+    "setGoal": "Sett et sparemål"
   },
   "todo": {
     "title": "Å gjøre",
@@ -265,7 +275,9 @@
     "give": "Gi bot",
     "giveToMany": "Gi til {{count}} spillere",
     "pickPlayer": "Velg en spiller",
-    "failed": "Boten ble ikke gitt"
+    "failed": "Boten ble ikke gitt",
+    "newFine": "Ny bot",
+    "holdHint": "Hold inne en bot for å endre eller fjerne den."
   },
   "eventType": {
     "training": "Trening",
@@ -405,5 +417,22 @@
     "cameraOffTitle": "Kameraet er av for Players Lounge",
     "cameraOffBody": "Slå det på i Innstillinger for å ta bilder til chatten.",
     "openSettings": "Åpne Innstillinger"
+  },
+  "fineForm": {
+    "newTitle": "Ny bot",
+    "editTitle": "Endre bot",
+    "namePlaceholder": "Hva er boten for? F.eks. For sent",
+    "add": "Legg til bot",
+    "save": "Lagre",
+    "failed": "Det gikk ikke",
+    "historyNote": "Bøter som alt er gitt, beholder navnet og beløpet de hadde.",
+    "remove": "Fjern fra lista",
+    "removeTitle": "Fjerne «{{name}}»?",
+    "removeBody": "Den forsvinner fra Gi bot. Bøter som alt er gitt, blir stående.",
+    "goalTitle": "Sparemål",
+    "goalPlaceholder": "Hva sparer dere til? F.eks. Juleavslutning",
+    "goalNote": "Alle ser hvor nær kassa er.",
+    "goalRemove": "Fjern sparemålet",
+    "goalRemoveBody": "Pengene blir i kassa. Bare målet forsvinner."
   }
 }

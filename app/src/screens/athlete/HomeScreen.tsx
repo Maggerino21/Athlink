@@ -54,7 +54,7 @@ import { supabase } from '../../lib/supabase';
 import haptics from '../../utils/haptics';
 import AthleteFrame from '../../components/athlete/AthleteFrame';
 import HomeSection from '../../components/athlete/sections/HomeSection';
-import HomeBackdrop from '../../components/athlete/HomeBackdrop';
+import HomeBackdrop, { BackdropLight } from '../../components/athlete/HomeBackdrop';
 import ScheduleSection from '../../components/athlete/sections/ScheduleSection';
 import FinesSection from '../../components/athlete/sections/FinesSection';
 import ActivitiesSection from '../../components/athlete/sections/ActivitiesSection';
@@ -289,15 +289,17 @@ export default function HomeScreen() {
               selectedIcon: { type: 'sfSymbol', name: sfOn },
             }}
           >
-            <AthleteFrame
-              {...frameProps}
-              variant={id === 'this-week' ? 'brand' : 'bare'}
-              backdrop={id === 'this-week' ? <HomeBackdrop matchday={matchday} /> : <HomeBackdrop quiet />}
-            >
-              {!visited.has(id) ? null
-                : Component ? <Component isActive={activeKey === id} />
-                : <ChatSection chat={chat} />}
-            </AthleteFrame>
+            <BackdropLight quiet={id !== 'this-week'} matchday={id === 'this-week' && matchday}>
+              <AthleteFrame
+                {...frameProps}
+                variant={id === 'this-week' ? 'brand' : 'bare'}
+                backdrop={<HomeBackdrop />}
+              >
+                {!visited.has(id) ? null
+                  : Component ? <Component isActive={activeKey === id} />
+                  : <ChatSection chat={chat} />}
+              </AthleteFrame>
+            </BackdropLight>
           </Tabs.Screen>
         ))}
       </Tabs.Host>

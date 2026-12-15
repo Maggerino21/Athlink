@@ -12,7 +12,7 @@
  */
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SURFACE_BASE } from '../../utils/theme';
 
 export interface AthleteFrameProps {
@@ -47,6 +47,11 @@ export default function AthleteFrame({
   variant = 'default', clubColor, greeting, name, initials, clubName, dateLabel,
   nextMatchLabel, onAvatarPress, onAvatarLongPress, backdrop, children,
 }: AthleteFrameProps) {
+  // The top inset as plain padding, not a native SafeAreaView: that adds its
+  // padding outside the layout engine, so anything measured inside it (the
+  // tabs' TopFade) came back short by the safe area.
+  const top = useSafeAreaInsets().top;
+  const safeArea = [styles.safeArea, { paddingTop: top }];
   // No header at all — just the safe area and the ground colour. Every tab
   // except Home uses this: the greeting and avatar belong on the screen you
   // land on, not repeated above every list in the app.
@@ -54,9 +59,9 @@ export default function AthleteFrame({
     return (
       <View style={styles.root}>
         {backdrop}
-        <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <View style={safeArea}>
           <View style={styles.content}>{children}</View>
-        </SafeAreaView>
+        </View>
       </View>
     );
   }
@@ -65,7 +70,7 @@ export default function AthleteFrame({
     return (
       <View style={styles.root}>
         {backdrop}
-        <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <View style={safeArea}>
           <View style={styles.brandHeader}>
             <View style={styles.brandRow}>
               <View style={styles.avatarSpacer} />
@@ -86,14 +91,14 @@ export default function AthleteFrame({
           </View>
 
           <View style={styles.content}>{children}</View>
-        </SafeAreaView>
+        </View>
       </View>
     );
   }
 
   return (
     <View style={styles.root}>
-      <SafeAreaView style={styles.safeArea} edges={['top']}>
+      <View style={safeArea}>
         <View style={styles.header}>
           <View style={styles.headerRow}>
             <View>
@@ -121,7 +126,7 @@ export default function AthleteFrame({
         </View>
 
         <View style={styles.content}>{children}</View>
-      </SafeAreaView>
+      </View>
     </View>
   );
 }
@@ -141,7 +146,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: SURFACE_BASE },
   safeArea: { flex: 1 },
   content: { flex: 1 },
-  brandHeader:   { paddingTop: 2, paddingBottom: 18, paddingHorizontal: 24 },
+  brandHeader:   { paddingTop: 2, paddingBottom: 14, paddingHorizontal: 24 },
   brandRow:      { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   avatarSpacer:  { width: 34 },
   wordmark:      { fontFamily: 'SpaceGrotesk_400Regular', fontSize: 27, color: '#FFFFFF', letterSpacing: -0.3 },

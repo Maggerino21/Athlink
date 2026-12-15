@@ -231,7 +231,17 @@
     "vippsLabel": "Tu número de Vipps",
     "vippsMissing": "Añade tu número de Vipps para que los jugadores sepan dónde pagar",
     "vippsPromptBody": "Los jugadores envían las multas a este número. 8 dígitos.",
-    "save": "Guardar"
+    "save": "Guardar",
+    "recordPayment": "Registrar pago",
+    "recordPaymentSub": "Efectivo, o un pago que nadie marcó",
+    "recordWho": "¿Quién ha pagado?",
+    "nobodyOwes": "Ahora nadie debe nada.",
+    "recordTitle": "{{name}} ha pagado",
+    "recordBody": "Debe {{amount}} kr. ¿Cuánto ha entrado?",
+    "recordBodyNone": "Ahora no debe nada. ¿Cuánto ha entrado?",
+    "removeFine": "Quitar la multa",
+    "removeFineBody": "{{name}} debe {{amount}} kr menos, y la multa sale de la lista. El dinero ya pagado se queda en el bote.",
+    "setGoal": "Poner un objetivo"
   },
   "todo": {
     "title": "Por hacer",
@@ -265,7 +275,9 @@
     "give": "Poner multa",
     "giveToMany": "Poner multa a {{count}} jugadores",
     "pickPlayer": "Elige un jugador",
-    "failed": "No se pudo poner la multa"
+    "failed": "No se pudo poner la multa",
+    "newFine": "Nueva multa",
+    "holdHint": "Mantén pulsada una multa para cambiarla o quitarla."
   },
   "eventType": {
     "training": "Entrenamiento",
@@ -405,5 +417,22 @@
     "cameraOffTitle": "La cámara está desactivada para Players Lounge",
     "cameraOffBody": "Actívala en Ajustes para hacer fotos para el chat.",
     "openSettings": "Abrir Ajustes"
+  },
+  "fineForm": {
+    "newTitle": "Nueva multa",
+    "editTitle": "Cambiar multa",
+    "namePlaceholder": "¿Por qué es? P. ej. Llegar tarde",
+    "add": "Añadir multa",
+    "save": "Guardar",
+    "failed": "No se pudo guardar",
+    "historyNote": "Las multas ya puestas conservan su nombre e importe.",
+    "remove": "Quitar de la lista",
+    "removeTitle": "¿Quitar «{{name}}»?",
+    "removeBody": "Desaparece de Poner multa. Las multas ya puestas se quedan.",
+    "goalTitle": "Objetivo de ahorro",
+    "goalPlaceholder": "¿Para qué ahorráis? P. ej. Cena de Navidad",
+    "goalNote": "Todos ven lo cerca que está el bote.",
+    "goalRemove": "Quitar el objetivo",
+    "goalRemoveBody": "El dinero se queda en el bote. Solo se va el objetivo."
   }
 }

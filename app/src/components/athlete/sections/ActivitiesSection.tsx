@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
   header: { justifyContent: 'center', height: 44, paddingHorizontal: 20 },
   headerTitle: { fontFamily: DISPLAY_FONT, fontSize: 24, color: TEXT.primary, letterSpacing: -0.6 },
 
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP, paddingHorizontal: PAD, paddingTop: 4 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP, paddingHorizontal: PAD, paddingTop: 14 },
 
   tile: {
     backgroundColor: SURFACE.raised, borderRadius: RADIUS.lg,

@@ -2,8 +2,14 @@
  * FinesSection — the fine box (botkasse).
  *
  * Data comes from `useFineBox`; see that file for what each number means.
- * "Give a fine" opens `GiveFineScreen` as a sheet; managing the fine list,
- * payments, the goal and resets are not built yet.
+ * "Give a fine" opens `GiveFineScreen` as a sheet, where the fine list is
+ * also edited. The botsjef's other tools live where the thing they change is:
+ * - **Record a payment**: tap a player on the leaderboard, or "Register
+ *   payment" on the manager card (a list of who owes). One prompt, pre-filled
+ *   with what they owe, so a full payment is one tap.
+ * - **Undo a fine**: hold it in Recent fines. Tapping still reacts.
+ * - **The pot goal**: tap the pot.
+ * Season resets are not built yet.
  *
  * Design notes:
  * - Cards follow the rest of the app: opaque `SURFACE` fills, `RADIUS.lg`, the
@@ -20,7 +26,7 @@
  *   reactions shows nothing at all, instead of five grey glyphs on every card.
  */
 import React, { useCallback, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Dimensions, RefreshControl, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Dimensions, RefreshControl, Alert, ActionSheetIOS } from 'react-native';
 import type { TFunction } from 'i18next';
 import { supabase } from '../../../lib/supabase';
 import Animated, { ZoomIn, ZoomOut, FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
@@ -112,6 +118,77 @@ export default function FinesSection({ isActive }: { isActive?: boolean }) {
     setRefreshing(false);
   }, [reload]);
 
+  /**
+   * The botsjef records money that came in outside "I've paid" — cash, or a
+   * Vipps nobody marked. Pre-filled with the whole debt: that is the usual case.
+   */
+  const recordPayment = (id: string, name: string) => {
+    const owed = box.debts?.find(d => d.id === id)?.owed ?? 0;
+    haptics.soft();
+    Alert.prompt(
+      t('fines.recordTitle', { name: firstName(name) }),
+      owed > 0 ? t('fines.recordBody', { amount: kr(owed) }) : t('fines.recordBodyNone'),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: t('fines.save'),
+          onPress: async (value?: string) => {
+            const amount = parseInt((value ?? '').replace(/\D/g, ''), 10) || 0;
+            if (amount <= 0) return;
+            const { error } = await supabase.rpc('record_fine_payment', { p_athlete_id: id, p_amount: amount });
+            if (error) { haptics.error(); Alert.alert(t('pay.failed'), error.message); return; }
+            haptics.success();
+            notifyFineBoxChanged();
+          },
+        },
+      ],
+      'plain-text',
+      owed > 0 ? String(owed) : '',
+      'number-pad',
+    );
+  };
+
+  /** "Register payment" on the manager card: pick who, from those who owe. */
+  const pickPayer = () => {
+    const debts = box.debts ?? [];
+    if (debts.length === 0) { Alert.alert(t('fines.nobodyOwes')); return; }
+    const shown = debts.slice(0, 20);
+    ActionSheetIOS.showActionSheetWithOptions(
+      {
+        title: t('fines.recordWho'),
+        options: [...shown.map(d => `${d.name}  ·  ${kr(d.owed)} kr`), t('common.cancel')],
+        cancelButtonIndex: shown.length,
+      },
+      i => { if (i < shown.length) recordPayment(shown[i].id, shown[i].name); },
+    );
+  };
+
+  /** Hold a fine in the feed: the botsjef can take it back. Says what that does. */
+  const undoFine = (f: { id: string; who: string; what: string; amount: number }) => {
+    haptics.medium();
+    ActionSheetIOS.showActionSheetWithOptions(
+      {
+        title: `${f.who} · ${f.what}`,
+        message: t('fines.removeFineBody', { name: firstName(f.who), amount: kr(f.amount) }),
+        options: [t('fines.removeFine'), t('common.cancel')],
+        destructiveButtonIndex: 0,
+        cancelButtonIndex: 1,
+      },
+      async i => {
+        if (i !== 0) return;
+        const { error } = await supabase.rpc('void_fine', { p_fine_id: f.id });
+        if (error) { haptics.error(); Alert.alert(t('pay.failed'), error.message); return; }
+        haptics.success();
+        notifyFineBoxChanged();
+      },
+    );
+  };
+
+  const editGoal = () => {
+    haptics.soft();
+    navigation.navigate('FineForm', { kind: 'goal', label: box.goal?.label ?? null, amount: box.goal?.amount });
+  };
+
   const goalPct = box.goal ? Math.min(1, box.total / box.goal.amount) : 0;
   const podium = box.leaderboard.slice(0, 3);
   /** Ranks 4 and down: all of them, or the first few. */
@@ -143,7 +220,7 @@ export default function FinesSection({ isActive }: { isActive?: boolean }) {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={TEXT.tertiary} />}
           // The botsjef's floating button sits over the list, so their list needs
           // enough extra room at the end to scroll the last fine clear of it.
-          contentContainerStyle={{ paddingHorizontal: PAD, paddingBottom: insets.bottom + TAB_BAR + 24 + (box.isFineManager ? 64 : 0), gap: GAP }}
+          contentContainerStyle={{ paddingHorizontal: PAD, paddingTop: 14, paddingBottom: insets.bottom + TAB_BAR + 24 + (box.isFineManager ? 64 : 0), gap: GAP }}
         >
           {/* A box nobody runs never fills. Say so, and who can fix it. */}
           {box.loaded && !box.hasManager && (
@@ -155,10 +232,18 @@ export default function FinesSection({ isActive }: { isActive?: boolean }) {
 
           {/* The botsjef's to-do: payments players say they've sent, plus where
               they should send them. Nothing here for anyone else. */}
-          {box.isFineManager && <ManagerCard box={box} t={t} />}
+          {box.isFineManager && <ManagerCard box={box} t={t} onRecordPayment={pickPayer} />}
 
-          {/* The box itself. One figure, the way Home leads with one. */}
-          <View style={styles.card}>
+          {/* The box itself. One figure, the way Home leads with one. The
+              botsjef taps it to set what the squad is saving for. */}
+          <PressableScale
+            style={styles.card}
+            scaleTo={0.985}
+            dim={false}
+            haptic="none"
+            disabled={!box.isFineManager}
+            onPress={editGoal}
+          >
             <Text style={[styles.label, styles.centered]}>{t('fines.inTheBox')}</Text>
 
             <Svg width={CARD_W - 36} height={CHROME_H} style={styles.chrome}>
@@ -203,7 +288,12 @@ export default function FinesSection({ isActive }: { isActive?: boolean }) {
                 </View>
               </View>
             )}
-          </View>
+            {!box.goal && box.isFineManager && (
+              <View style={styles.setGoal}>
+                <Text style={styles.setGoalText}>{t('fines.setGoal')}</Text>
+              </View>
+            )}
+          </PressableScale>
 
           {/* You. Owed first, because that is what you came to check. */}
           <View style={styles.row}>
@@ -247,28 +337,38 @@ export default function FinesSection({ isActive }: { isActive?: boolean }) {
                   if (!p) return <View key={rank} style={styles.podiumCol} />;
                   const height = rank === 0 ? 96 : rank === 1 ? 74 : 60;
                   return (
-                    <View key={p.id} style={styles.podiumCol}>
+                    <PressableScale
+                      key={p.id}
+                      style={styles.podiumCol}
+                      scaleTo={0.96}
+                      haptic="none"
+                      disabled={!box.isFineManager}
+                      onPress={() => recordPayment(p.id, p.name)}
+                    >
                       <Text style={styles.podiumName} numberOfLines={1}>{firstName(p.name)}</Text>
                       <Text style={styles.podiumAmount} allowFontScaling={false}>{kr(p.amount)}</Text>
                       <View style={[styles.podiumBlock, { height, backgroundColor: MEDAL[rank] }]}>
                         <Text style={styles.podiumRank} allowFontScaling={false}>{rank + 1}</Text>
                       </View>
-                    </View>
+                    </PressableScale>
                   );
                 })}
               </View>
             )}
 
             {ranks.map((p, i) => (
-              <Animated.View
-                key={p.id}
-                style={styles.rankRow}
-                entering={FadeIn.duration(180)}
-                exiting={FadeOut.duration(120)}
-              >
-                <Text style={styles.rankNum} allowFontScaling={false}>{i + 4}</Text>
-                <Text style={styles.rankName} numberOfLines={1}>{p.name}</Text>
-                <Text style={styles.rankAmount} allowFontScaling={false}>{kr(p.amount)} kr</Text>
+              <Animated.View key={p.id} entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)}>
+                <PressableScale
+                  style={styles.rankRow}
+                  scaleTo={0.98}
+                  haptic="none"
+                  disabled={!box.isFineManager}
+                  onPress={() => recordPayment(p.id, p.name)}
+                >
+                  <Text style={styles.rankNum} allowFontScaling={false}>{i + 4}</Text>
+                  <Text style={styles.rankName} numberOfLines={1}>{p.name}</Text>
+                  <Text style={styles.rankAmount} allowFontScaling={false}>{kr(p.amount)} kr</Text>
+                </PressableScale>
               </Animated.View>
             ))}
 
@@ -320,7 +420,7 @@ export default function FinesSection({ isActive }: { isActive?: boolean }) {
                 dim={false}
                 haptic="none"
                 onPress={() => setPicking(picking === f.id ? null : f.id)}
-                onLongPress={() => setPicking(f.id)}
+                onLongPress={() => (box.isFineManager ? undoFine(f) : setPicking(f.id))}
               >
                 <View style={styles.fineTop}>
                   <View style={styles.fineWho}>
@@ -410,7 +510,7 @@ export default function FinesSection({ isActive }: { isActive?: boolean }) {
  * the Vipps number players are told to pay, set with one prompt (iOS's
  * Alert.prompt; the beta is iPhone only — Android needs its own input).
  */
-function ManagerCard({ box, t }: { box: FineBox; t: TFunction }) {
+function ManagerCard({ box, t, onRecordPayment }: { box: FineBox; t: TFunction; onRecordPayment: () => void }) {
   const [answering, setAnswering] = useState<string | null>(null);
   const claims = box.claims ?? [];
 
@@ -484,7 +584,15 @@ function ManagerCard({ box, t }: { box: FineBox; t: TFunction }) {
         </View>
       )}
 
-      <PressableScale style={styles.vippsRow} scaleTo={0.98} onPress={editNumber}>
+      <PressableScale style={styles.vippsRow} scaleTo={0.98} onPress={onRecordPayment}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.label}>{t('fines.recordPayment')}</Text>
+          <Text style={styles.emptyText}>{t('fines.recordPaymentSub')}</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={TEXT.tertiary} />
+      </PressableScale>
+
+      <PressableScale style={[styles.vippsRow, styles.managerRowGap]} scaleTo={0.98} onPress={editNumber}>
         <View style={{ flex: 1 }}>
           <Text style={styles.label}>{t('fines.vippsLabel')}</Text>
           <Text style={styles.emptyText}>
@@ -551,6 +659,12 @@ const styles = StyleSheet.create({
   emptyText: { fontFamily: UI_FONT_REGULAR, fontSize: 14, color: TEXT.secondary, marginTop: 6 },
 
   claims: { gap: 10, marginBottom: 18 },
+  managerRowGap: { marginTop: 16 },
+  setGoal: {
+    alignSelf: 'center', marginTop: 6, height: 34, paddingHorizontal: 16,
+    borderRadius: RADIUS.pill, backgroundColor: SURFACE.active, justifyContent: 'center',
+  },
+  setGoalText: { fontFamily: UI_FONT, fontSize: 13, color: TEXT.secondary },
   claim: { backgroundColor: SURFACE.active, borderRadius: RADIUS.md, padding: 14, gap: 12 },
   claimText: { fontFamily: UI_FONT, fontSize: 15, color: TEXT.primary },
   claimButtons: { flexDirection: 'row', gap: 8 },

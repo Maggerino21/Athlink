@@ -155,8 +155,8 @@ export default function NewPollScreen({ navigation }: Props) {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + 8 }]}>
-        <PressableScale style={[styles.primary, !ready && styles.disabled]} scaleTo={0.97} haptic="none" onPress={create}>
-          {saving ? <ActivityIndicator color={SURFACE.base} /> : <Text style={styles.primaryText}>{t('polls.create')}</Text>}
+        <PressableScale style={[styles.primary, !ready && styles.primaryOff]} scaleTo={0.97} haptic="none" disabled={!ready} onPress={create}>
+          {saving ? <ActivityIndicator color={SURFACE.base} /> : <Text style={[styles.primaryText, !ready && styles.primaryTextOff]}>{t('polls.create')}</Text>}
         </PressableScale>
       </View>
     </KeyboardAvoidingView>
@@ -202,5 +202,7 @@ const styles = StyleSheet.create({
   footer: { paddingHorizontal: 8, paddingTop: 10, backgroundColor: SURFACE.base },
   primary: { height: 54, borderRadius: RADIUS.pill, backgroundColor: TEXT.primary, alignItems: 'center', justifyContent: 'center' },
   primaryText: { fontFamily: UI_FONT, fontSize: 16, color: SURFACE.base },
-  disabled: { opacity: 0.4 },
+  // Colours, not opacity: PressableScale animates opacity itself.
+  primaryOff: { backgroundColor: SURFACE.active },
+  primaryTextOff: { color: TEXT.tertiary },
 });

@@ -21,6 +21,7 @@ import { useAuth } from '../../../context/AuthContext';
 import { supabase } from '../../../lib/supabase';
 import { readCache, writeCache } from '../../../utils/cache';
 import PressableScale from '../../ui/PressableScale';
+import { TopFade } from '../HomeBackdrop';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { SharedValue } from 'react-native-reanimated';
@@ -619,6 +620,8 @@ export default function ScheduleSection({ isActive }: { isActive: boolean }) {
       </View>
 
       <MonthStrip months={months} page={page} onStep={slideTo} onPick={goToIndex} />
+      {/* Days scrolling up dissolve under the month strip — see TopFade. */}
+      <TopFade />
 
       {/* Every month, end to end. FlatList mounts only what is near. */}
       <Animated.FlatList
@@ -839,7 +842,10 @@ const MonthList = React.memo(function MonthList({
         ref={scrollRef}
         style={styles.monthScroll}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: bottomPad }}
+        // Room above the first card, so a day resting at the top sits clear of
+        // the TopFade. The snap offsets need no change: each card still snaps
+        // to where it was, now 14pt below the edge.
+        contentContainerStyle={{ paddingTop: 14, paddingBottom: bottomPad }}
         onLayout={land}
         snapToOffsets={offsets}
         snapToEnd={false}
@@ -1199,7 +1205,7 @@ const styles = StyleSheet.create({
   // ── Month strip
   monthStrip: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    paddingTop: 6, paddingBottom: 14,
+    paddingTop: 6, paddingBottom: 8, // + the day list's 14 above its first card
   },
   // Wide enough to show the neighbours either side of the centre month.
   stripWindow: { width: STRIP_STEP * 3, overflow: 'hidden' },

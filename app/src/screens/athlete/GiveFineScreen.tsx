@@ -25,8 +25,13 @@
  *
  * The write is `give_fine(rule, players[], note)`, which checks on the server
  * that the caller is the botsjef and that every player is in the club.
+ *
+ * **The fine list is edited here too**, at the moment a fine turns out to be
+ * missing or wrong: "+ New fine" is the last card, and holding a fine card
+ * opens it for changing or removing (FineFormScreen). The list reloads when
+ * that form closes.
  */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View, Text, StyleSheet, FlatList, TextInput, Alert, ActivityIndicator,
   KeyboardAvoidingView, Keyboard, Dimensions,
@@ -74,6 +79,17 @@ export default function GiveFineScreen({ navigation }: Props) {
 
   const step = useSharedValue(0);
   const slide = useAnimatedStyle(() => ({ transform: [{ translateX: -step.value * W }] }));
+
+  const loadRules = useCallback(async () => {
+    if (!profile?.club_id) return;
+    const { data } = await supabase.from('fine_rules').select('id, name, amount, color')
+      .eq('club_id', profile.club_id).eq('kind', 'manual').eq('active', true)
+      .order('name');
+    if (data) setRules(data as Rule[]);
+  }, [profile?.club_id]);
+
+  // Back from adding or changing a fine: show the list as it is now.
+  useEffect(() => navigation.addListener('focus', loadRules), [navigation, loadRules]);
 
   useEffect(() => {
     if (!profile?.club_id) return;
@@ -181,13 +197,29 @@ export default function GiveFineScreen({ navigation }: Props) {
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="on-drag"
               showsVerticalScrollIndicator={false}
-              ListEmptyComponent={
-                <Text style={styles.empty}>
-                  {rules.length === 0 ? 'No fines set up yet.' : 'No fines match.'}
-                </Text>
+              ListFooterComponent={
+                <>
+                  <PressableScale
+                    style={styles.newFine}
+                    scaleTo={0.97}
+                    haptic="soft"
+                    onPress={() => navigation.navigate('FineForm', { kind: 'rule' })}
+                  >
+                    <Ionicons name="add" size={22} color={TEXT.primary} />
+                    <Text style={styles.newFineText}>{t('giveFine.newFine')}</Text>
+                  </PressableScale>
+                  {rules.length > 0 ? <Text style={styles.holdHint}>{t('giveFine.holdHint')}</Text> : null}
+                </>
               }
               renderItem={({ item }) => (
-                <FineCard rule={item} onPress={() => pickRule(item.id)} />
+                <FineCard
+                  rule={item}
+                  onPress={() => pickRule(item.id)}
+                  onLongPress={() => {
+                    haptics.medium();
+                    navigation.navigate('FineForm', { kind: 'rule', id: item.id, name: item.name, amount: item.amount });
+                  }}
+                />
               )}
             />
           )}
@@ -260,7 +292,7 @@ export default function GiveFineScreen({ navigation }: Props) {
  * only feedback a card needs. A selected look only ever showed up when you came
  * back, where it looked stuck rather than chosen.
  */
-function FineCard({ rule, onPress }: { rule: Rule; onPress: () => void }) {
+function FineCard({ rule, onPress, onLongPress }: { rule: Rule; onPress: () => void; onLongPress: () => void }) {
   const accent = fineAccent(rule.id, rule.color);
   return (
     <PressableScale
@@ -270,6 +302,7 @@ function FineCard({ rule, onPress }: { rule: Rule; onPress: () => void }) {
       dim={false}
       haptic="none"
       onPress={onPress}
+      onLongPress={onLongPress}
     >
       <View style={styles.fineBlock}>
         <Text style={[styles.fineName, { color: accent.ink }]} numberOfLines={2}>
@@ -421,6 +454,16 @@ const styles = StyleSheet.create({
   fineUnit: {
     fontFamily: LIGHT_FONT, fontSize: 17,
     color: TEXT.secondary,
+  },
+
+  newFine: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+    height: 64, borderRadius: RADIUS.lg, backgroundColor: SURFACE.raised, marginTop: 8,
+  },
+  newFineText: { fontFamily: UI_FONT, fontSize: 16, color: TEXT.primary },
+  holdHint: {
+    fontFamily: UI_FONT_REGULAR, fontSize: 13, color: TEXT.tertiary,
+    textAlign: 'center', marginTop: 14,
   },
 
   // ── Player card — Schedule's slim card.

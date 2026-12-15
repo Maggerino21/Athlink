@@ -419,7 +419,7 @@ const styles = StyleSheet.create({
   scroll: { flexGrow: 1 },
   spacer: { flexGrow: 1, minHeight: DARK_ROOM },
 
-  lead: { paddingHorizontal: TEXT_INSET, paddingTop: 10 },
+  lead: { paddingHorizontal: TEXT_INSET, paddingTop: 14 },
   matchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   matchLine: { fontFamily: UI_FONT_REGULAR, fontSize: 15, color: TEXT.primary, flexShrink: 1 },
   headline: {

@@ -231,7 +231,17 @@
     "vippsLabel": "Deine Vipps-Nummer",
     "vippsMissing": "Hinterlege deine Vipps-Nummer, damit alle wissen, wohin sie zahlen",
     "vippsPromptBody": "An diese Nummer schicken die Spieler ihre Strafen. 8 Ziffern.",
-    "save": "Speichern"
+    "save": "Speichern",
+    "recordPayment": "Zahlung eintragen",
+    "recordPaymentSub": "Bar, oder eine Zahlung, die niemand gemeldet hat",
+    "recordWho": "Wer hat bezahlt?",
+    "nobodyOwes": "Gerade schuldet niemand etwas.",
+    "recordTitle": "{{name}} hat bezahlt",
+    "recordBody": "Schuldet {{amount}} kr. Wie viel kam rein?",
+    "recordBodyNone": "Schuldet gerade nichts. Wie viel kam rein?",
+    "removeFine": "Strafe entfernen",
+    "removeFineBody": "{{name}} schuldet {{amount}} kr weniger, und die Strafe verschwindet aus der Liste. Bereits bezahltes Geld bleibt in der Kasse.",
+    "setGoal": "Sparziel setzen"
   },
   "todo": {
     "title": "Zu tun",
@@ -265,7 +275,9 @@
     "give": "Strafe geben",
     "giveToMany": "{{count}} Spielern geben",
     "pickPlayer": "Wähle einen Spieler",
-    "failed": "Die Strafe wurde nicht eingetragen"
+    "failed": "Die Strafe wurde nicht eingetragen",
+    "newFine": "Neue Strafe",
+    "holdHint": "Halte eine Strafe gedrückt, um sie zu ändern oder zu entfernen."
   },
   "eventType": {
     "training": "Training",
@@ -405,5 +417,22 @@
     "cameraOffTitle": "Kamera ist für Players Lounge aus",
     "cameraOffBody": "Schalte sie in den Einstellungen ein, um Fotos für den Chat zu machen.",
     "openSettings": "Einstellungen öffnen"
+  },
+  "fineForm": {
+    "newTitle": "Neue Strafe",
+    "editTitle": "Strafe ändern",
+    "namePlaceholder": "Wofür? Z. B. Zu spät",
+    "add": "Strafe hinzufügen",
+    "save": "Speichern",
+    "failed": "Das hat nicht geklappt",
+    "historyNote": "Bereits vergebene Strafen behalten ihren Namen und Betrag.",
+    "remove": "Von der Liste entfernen",
+    "removeTitle": "„{{name}}“ entfernen?",
+    "removeBody": "Sie verschwindet aus „Strafe geben“. Bereits vergebene Strafen bleiben.",
+    "goalTitle": "Sparziel",
+    "goalPlaceholder": "Wofür spart ihr? Z. B. Weihnachtsfeier",
+    "goalNote": "Alle sehen, wie nah die Kasse dran ist.",
+    "goalRemove": "Ziel entfernen",
+    "goalRemoveBody": "Das Geld bleibt in der Kasse. Nur das Ziel verschwindet."
   }
 }

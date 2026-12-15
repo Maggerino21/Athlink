@@ -15,6 +15,9 @@
  * - **Slow** (past `SLOW_MS`): a quiet spinner fades in, so a bad connection
  *   reads as "working" rather than "broken". A normal load never shows it — a
  *   spinner that flashes for 200ms is worse than none.
+ *
+ * It also draws the tab's `TopFade`, so a list dissolves under its title
+ * rather than being cut off. Outside a tab (a sheet) that draws nothing.
  */
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
@@ -22,6 +25,7 @@ import Animated, {
   FadeIn, FadeOut, Easing, useSharedValue, useAnimatedStyle, withTiming,
 } from 'react-native-reanimated';
 import { TEXT } from '../../utils/tokens';
+import { TopFade } from '../athlete/HomeBackdrop';
 
 const FADE_MS = 220;
 const SLOW_MS = 700;
@@ -46,7 +50,7 @@ export default function Reveal({ ready, children }: { ready: boolean; children: 
   // a live parent and its exit fade actually plays over the content's entry.
   return (
     <View style={styles.fill}>
-      {ready && <Animated.View style={[styles.fill, fade]}>{children}</Animated.View>}
+      {ready && <Animated.View style={[styles.fill, fade]}><TopFade />{children}</Animated.View>}
       {!ready && slow && (
         <Animated.View
           entering={FadeIn.duration(FADE_MS)}

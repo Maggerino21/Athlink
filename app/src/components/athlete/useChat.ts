@@ -110,16 +110,14 @@ export function useChat(isActive: boolean) {
 
   const loadMembers = useCallback(async () => {
     if (!club) return;
-    const [{ data }, clubRes, meRes] = await Promise.all([
+    const [{ data }, meRes] = await Promise.all([
       supabase.from('profiles').select('id, full_name, avatar_url').eq('club_id', club).eq('role', 'athlete'),
-      supabase.from('clubs').select('fine_manager_id').eq('id', club).maybeSingle(),
       supabase.from('profiles').select('is_club_manager').eq('id', me ?? '').maybeSingle(),
     ]);
-    // Who may remove anyone's message — mirrors delete_message on the server.
-    setCanModerate(
-      (clubRes.data as { fine_manager_id: string | null } | null)?.fine_manager_id === me
-      || !!(meRes.data as { is_club_manager: boolean } | null)?.is_club_manager,
-    );
+    // Who may remove anyone's message: the team admin only, mirroring
+    // delete_message on the server. Not the botsjef — fines and moderation
+    // are kept apart (2026-12-14).
+    setCanModerate(!!(meRes.data as { is_club_manager: boolean } | null)?.is_club_manager);
     setMembers(new Map((data ?? []).map((p: { id: string; full_name: string | null; avatar_url: string | null }) =>
       [p.id, { id: p.id, name: p.full_name ?? '—', avatarUrl: p.avatar_url }])));
   }, [club, me]);

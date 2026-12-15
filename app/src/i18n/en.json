@@ -231,7 +231,17 @@
     "vippsLabel": "Your Vipps number",
     "vippsMissing": "Add your Vipps number so players know where to pay",
     "vippsPromptBody": "Players send fines to this number. 8 digits.",
-    "save": "Save"
+    "save": "Save",
+    "recordPayment": "Register payment",
+    "recordPaymentSub": "Cash, or a payment nobody marked",
+    "recordWho": "Who paid?",
+    "nobodyOwes": "Nobody owes anything right now.",
+    "recordTitle": "{{name}} paid",
+    "recordBody": "Owes {{amount}} kr. How much came in?",
+    "recordBodyNone": "Owes nothing right now. How much came in?",
+    "removeFine": "Remove the fine",
+    "removeFineBody": "{{name}} owes {{amount}} kr less, and the fine leaves the list. Money already paid stays in the box.",
+    "setGoal": "Set a goal"
   },
   "todo": {
     "title": "To do",
@@ -265,7 +275,9 @@
     "give": "Give fine",
     "giveToMany": "Give to {{count}} players",
     "pickPlayer": "Pick a player",
-    "failed": "The fine was not given"
+    "failed": "The fine was not given",
+    "newFine": "New fine",
+    "holdHint": "Press and hold a fine to change or remove it."
   },
   "eventType": {
     "training": "Training",
@@ -405,5 +417,22 @@
     "cameraOffTitle": "Camera is off for Players Lounge",
     "cameraOffBody": "Turn it on in Settings to take photos for the chat.",
     "openSettings": "Open Settings"
+  },
+  "fineForm": {
+    "newTitle": "New fine",
+    "editTitle": "Change fine",
+    "namePlaceholder": "What is it for? E.g. Late",
+    "add": "Add fine",
+    "save": "Save",
+    "failed": "Couldn't save",
+    "historyNote": "Fines already given keep the name and amount they had.",
+    "remove": "Remove from the list",
+    "removeTitle": "Remove “{{name}}”?",
+    "removeBody": "It disappears from Give a fine. Fines already given stay.",
+    "goalTitle": "Saving for",
+    "goalPlaceholder": "What are you saving for? E.g. Christmas party",
+    "goalNote": "Everyone sees how close the box is.",
+    "goalRemove": "Remove the goal",
+    "goalRemoveBody": "The box keeps its money. Only the goal goes."
   }
 }
