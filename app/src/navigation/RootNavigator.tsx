@@ -269,7 +269,7 @@ export default function RootNavigator() {
         <Text style={styles.loadingHint}>{t('account.cantLoadProfile')}</Text>
         {profileError ? <Text style={styles.errorCode}>{profileError}</Text> : null}
         <TouchableOpacity
-          onPress={() => supabase.auth.signOut()}
+          onPress={() => supabase.auth.signOut({ scope: 'local' })}
           style={styles.signOutBtn}
         >
           <Text style={styles.signOutText}>{t('common.signOut')}</Text>
@@ -293,7 +293,7 @@ export default function RootNavigator() {
             ? t('account.removedBodyClub', { club: profile.club_name })
             : t('account.removedBody')}
         </Text>
-        <TouchableOpacity onPress={() => supabase.auth.signOut()} style={styles.signOutBtn}>
+        <TouchableOpacity onPress={() => supabase.auth.signOut({ scope: 'local' })} style={styles.signOutBtn}>
           <Text style={styles.signOutText}>{t('common.signOut')}</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={() => confirmDeleteAccount(t, deleteAccount)} style={styles.deleteBtn}>

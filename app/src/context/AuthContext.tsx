@@ -256,7 +256,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // A signed-out phone should get no more of this person's notifications.
     // Best effort: a failure here must never block signing out.
     await supabase.rpc('set_push_token', { p_token: null }).then(() => {}, () => {});
-    await supabase.auth.signOut();
+    // This phone only: the default signs the player out on every device.
+    await supabase.auth.signOut({ scope: 'local' });
   };
 
   const deleteAccount = async () => {

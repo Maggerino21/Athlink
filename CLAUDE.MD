@@ -364,8 +364,10 @@ spin-the-wheel prototype. Not built: managing rules, payments, goal and season r
 **Home's Fines card reads the live box** and says `—` rather than `0` until the number is
 real. It is never mocked.
 
-**Home shows mock data in dev** — `USE_MOCK = __DEV__` fills in stand-ins wherever a real
-count is 0. Judge Home's data with that flag off.
+**Home leads with whatever comes first**, match or event, and Today counts both. Most teams
+only have matches, since events cannot be added from the phone. There is no stand-in data any
+more: it hid an empty Home from us in development. **Fonts in `utils/type.ts` must load in
+`App.tsx` outside `__DEV__`** — a missing one is silently drawn in the system font.
 
 **Tasks and feedback** (parked staff features, still rendered): no tab of their own. The
 Home "To do" tile counts open tasks + unread feedback and opens `ToDoScreen`; Schedule shows
@@ -426,7 +428,7 @@ sheet). `npm run check:i18n` fails if a file drifts from `en.json` or loses a
 - **A language goes in the list only when it is fully translated** — i18next's fallback
   shows English in patches otherwise.
 - No way to change language after signup on mobile yet. Still English: the staff mobile
-  screens and Home's dev-only mock values.
+  screens.
 
 ## Mobile design system
 

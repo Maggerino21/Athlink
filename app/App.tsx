@@ -8,20 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
 import { SpaceGrotesk_400Regular, SpaceGrotesk_500Medium } from '@expo-google-fonts/space-grotesk';
 import { Inter_200ExtraLight, Inter_300Light, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
-import { ChakraPetch_300Light, ChakraPetch_400Regular, ChakraPetch_500Medium } from '@expo-google-fonts/chakra-petch';
-import { Archivo_300Light, Archivo_400Regular, Archivo_500Medium } from '@expo-google-fonts/archivo';
-import { Rajdhani_300Light, Rajdhani_400Regular, Rajdhani_500Medium } from '@expo-google-fonts/rajdhani';
-
-/**
- * Candidates for the card numerals, loaded in development only so the live
- * switcher on Home can compare them on a real screen. Once one is chosen the
- * others come out of package.json — a font is ~40KB of bundle each.
- */
-const DISPLAY_CANDIDATES = {
-  ChakraPetch_300Light, ChakraPetch_400Regular, ChakraPetch_500Medium,
-  Archivo_300Light, Archivo_400Regular, Archivo_500Medium,
-  Rajdhani_300Light, Rajdhani_400Regular, Rajdhani_500Medium,
-};
+import { Archivo_400Regular, Archivo_500Medium } from '@expo-google-fonts/archivo';
 import * as Notifications from 'expo-notifications';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { AuthProvider } from './src/context/AuthContext';
@@ -50,13 +37,15 @@ Notifications.setNotificationHandler({
 });
 
 export default function App() {
-  // Two families on purpose: Space Grotesk carries the wordmark, Inter carries
-  // everything the user actually reads. Space Grotesk's numerals are
+  // Three families: Space Grotesk carries the wordmark, Archivo the headings
+  // (`DISPLAY_FONT` in utils/type.ts), Inter everything else the user reads.
+  // Every font in type.ts must load here, outside __DEV__: a missing one is
+  // silently drawn in the system font. Space Grotesk's numerals are
   // characterful, which is right for a logo and wrong at 90pt on a card.
   const [fontsLoaded] = useFonts({
     SpaceGrotesk_400Regular, SpaceGrotesk_500Medium,
     Inter_200ExtraLight, Inter_300Light, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold,
-    ...(__DEV__ ? DISPLAY_CANDIDATES : {}),
+    Archivo_400Regular, Archivo_500Medium,
   });
   if (!fontsLoaded) return null;
 

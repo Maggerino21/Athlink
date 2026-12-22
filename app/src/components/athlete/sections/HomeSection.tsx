@@ -6,9 +6,10 @@
  *
  * - **The light hangs from the top** and is gone by half way down — see
  *   `HomeBackdrop`, which lives in `AthleteFrame` so it covers the header too.
- * - **In the light, two lines**: the next match as one small line, and under it,
- *   bigger, the next thing actually happening. The match is the week's headline;
- *   what you do next is today's.
+ * - **In the light, whatever happens next**, set large. When that is an event,
+ *   the next match sits above it as one small line; when it is the match, the
+ *   match is the headline and is not said twice. Most teams only have matches —
+ *   events cannot be added from the phone.
  * - **Where it turns dark, a section headline** in Schedule's and the fine
  *   box's face, then **boxes of different sizes** — a tall one beside two
  *   stacked — in Schedule's greys. No colour: Schedule's day cards do not use
@@ -56,26 +57,13 @@ const BENTO_H = 232;
 const TAB_BAR = 49;
 const BOTTOM_GAP = 12;
 
-/**
- * Stand-in data for design work, dev-only and never shipped. Real data always
- * wins: these fill in only where the live value is absent or zero.
- *
- * Fines are mock-only because Home's box is not wired to the fine box yet.
- * Until then a release build shows a dash, not a number.
- */
-const USE_MOCK = __DEV__;
-const MOCK = {
-  opponent: 'Brann', isHome: false, daysUntil: 8, logo: null as string | null,
-  next: { title: 'Team training', days: 1, time: '18:00', location: 'Lerkendal kunstgress' },
-};
-
 interface NextMatch {
+  id: string;
   opponent: string;
   match_date: string;
   is_home: boolean | null;
-  // Optional: caches written before the crest existed do not have them.
-  opponent_logo_url?: string | null;
-  location?: string | null;
+  opponent_logo_url: string | null;
+  location: string | null;
 }
 
 interface UpcomingEvent {
@@ -88,7 +76,7 @@ interface UpcomingEvent {
 
 /** What Home keeps between sessions — see `utils/cache`. */
 interface HomeCache {
-  nextMatch: NextMatch | null;
+  matches: NextMatch[];
   events: UpcomingEvent[];
 }
 
@@ -99,11 +87,12 @@ interface HomeCache {
  */
 function fromCache(userId: string | undefined): HomeCache | undefined {
   const c = userId ? readCache<HomeCache>(userId, 'home') : undefined;
-  if (!c) return undefined;
+  // `matches` replaced a single `nextMatch`; an older cache is no use.
+  if (!c?.matches) return undefined;
   const now = Date.now();
   const ahead = (iso: string) => new Date(iso).getTime() >= now;
   return {
-    nextMatch: c.nextMatch && ahead(c.nextMatch.match_date) ? c.nextMatch : null,
+    matches: c.matches.filter(m => ahead(m.match_date)),
     events: c.events.filter(e => ahead(e.event_date)),
   };
 }
@@ -113,7 +102,7 @@ export default function HomeSection({ isActive }: { isActive?: boolean }) {
   const { profile } = useAuth();
   const insets = useSafeAreaInsets();
   const [cached] = useState(() => fromCache(profile?.id));
-  const [nextMatch, setNextMatch] = useState<NextMatch | null>(cached?.nextMatch ?? null);
+  const [matches, setMatches] = useState<NextMatch[]>(cached?.matches ?? []);
   const [events, setEvents] = useState<UpcomingEvent[]>(cached?.events ?? []);
   // What you owe the box. Its own load and cache too, so Home never waits on
   // it — the card says nothing until the number is real.
@@ -133,7 +122,7 @@ export default function HomeSection({ isActive }: { isActive?: boolean }) {
         profile.club_id
           ? supabase
               .from('matches')
-              .select('opponent, match_date, is_home, opponent_logo_url, location')
+              .select('id, opponent, match_date, is_home, opponent_logo_url, location')
               .eq('club_id', profile.club_id)
               .eq('status', 'upcoming')
               // Fixtures a coach removed are hidden, not deleted — a real DELETE
@@ -141,11 +130,9 @@ export default function HomeSection({ isActive }: { isActive?: boolean }) {
               .is('suppressed_at', null)
               .gte('match_date', new Date().toISOString())
               .order('match_date', { ascending: true })
-              .limit(1)
-              // Not .single(): that reports "no upcoming match" as an error,
-              // and an error here now means "keep what is on screen".
-              .maybeSingle()
-          : Promise.resolve({ data: null, error: null }),
+              // More than one: a cup day has several, and Today counts them.
+              .limit(10)
+          : Promise.resolve({ data: [], error: null }),
 
         // Squad-wide events have NO event_assignments rows, and RLS only lets an
         // athlete read their own — so filtering client-side by assignment hides
@@ -166,16 +153,16 @@ export default function HomeSection({ isActive }: { isActive?: boolean }) {
       // a good screen (usually last session's, from the cache) with zeros.
       if (matchRes.error || eventsRes.error) return;
 
-      const match = (matchRes.data as NextMatch) ?? null;
+      const upcoming = (matchRes.data as NextMatch[]) ?? [];
       // The RPC does not promise an order, and "next up" is whatever sorts first.
       // Unsorted, a recovery session two days out was shown as next while two
       // events were still to come today.
       const list = ((eventsRes.data as UpcomingEvent[]) ?? [])
         .slice()
         .sort((a, b) => a.event_date.localeCompare(b.event_date));
-      setNextMatch(match);
+      setMatches(upcoming);
       setEvents(list);
-      writeCache(profile.id, 'home', { nextMatch: match, events: list } satisfies HomeCache);
+      writeCache(profile.id, 'home', { matches: upcoming, events: list } satisfies HomeCache);
     } finally {
       // Even a failed first load has to end the wait, or the tab spins forever.
       setLoaded(true);
@@ -196,43 +183,24 @@ export default function HomeSection({ isActive }: { isActive?: boolean }) {
 
   // ── Derived ────────────────────────────────────────────────────────────────
 
-  // Stand-ins fill real zeros only once the real answer is in. Before that they
-  // were the first thing on screen, and cut to the real match ~350ms later.
-  const mock = USE_MOCK && loaded;
+  const match = matches[0] ?? null;
+  const event = events[0] ?? null;
+  const matchLeads = !!match && (!event || match.match_date <= event.event_date);
+  const lead = matchLeads
+    ? { title: matchTitle(match, t), iso: match.match_date, location: match.location }
+    : event
+      ? { title: event.title, iso: event.event_date, location: event.location }
+      : null;
 
-  const match = nextMatch
-    ? {
-        opponent: nextMatch.opponent, isHome: nextMatch.is_home, iso: nextMatch.match_date,
-        logo: nextMatch.opponent_logo_url ?? null,
-      }
-    : mock ? {
-        opponent: MOCK.opponent, isHome: MOCK.isHome, iso: mockKickoff(MOCK.daysUntil),
-        logo: MOCK.logo,
-      } : null;
-
-  const nextEvent = events[0];
-  const next = nextEvent
-    ? {
-        title: nextEvent.title,
-        days: calendarDaysUntil(nextEvent.event_date),
-        // An all-day event is stored at midnight, and "00:00" is not a time
-        // anybody is being asked to turn up at.
-        time: allDay(nextEvent.event_date) ? null : localTime(nextEvent.event_date),
-        location: nextEvent.location,
-      }
-    : mock ? MOCK.next : null;
-
-  /** Today's events, in order, for the tall box. */
-  const todayList = events
-    .filter(e => calendarDaysUntil(e.event_date) === 0)
-    .map(e => ({ id: e.id, title: e.title, time: allDay(e.event_date) ? null : localTime(e.event_date) }));
-
-  // The events RPC starts at "now", so this counts what is still to come today.
-  // Not mocked: the box lists what it counts, and a stand-in count with an
-  // empty list underneath contradicts itself.
+  /** What is still to come today, matches and events together, in order. */
+  const todayList = [
+    ...matches.map(m => ({ id: m.id, title: matchTitle(m, t), iso: m.match_date })),
+    ...events.map(e => ({ id: e.id, title: e.title, iso: e.event_date })),
+  ]
+    .filter(x => calendarDaysUntil(x.iso) === 0)
+    .sort((a, b) => new Date(a.iso).getTime() - new Date(b.iso).getTime())
+    .map(x => ({ id: x.id, title: x.title, time: startTime(x.iso) }));
   const todayCount = todayList.length;
-  // Never mocked: the box opens the real list, and a stand-in "3" that opens
-  // nothing reads as broken.
   const pollCount = polls.waiting;
 
   const bottom = insets.bottom + TAB_BAR + BOTTOM_GAP;
@@ -250,14 +218,14 @@ export default function HomeSection({ isActive }: { isActive?: boolean }) {
           }
         >
           <View style={styles.lead}>
-            <MatchLine match={match} t={t} />
+            {event && !matchLeads ? <MatchLine match={match} t={t} /> : null}
 
             <Text style={styles.headline} numberOfLines={2}>
-              {next ? next.title : t('home.nothingPlanned')}
+              {lead ? lead.title : t('home.nothingPlanned')}
             </Text>
-            {next ? (
+            {lead ? (
               <Text style={styles.headlineMeta} numberOfLines={1}>
-                {[relativeDay(next.days, t), next.time, next.location].filter(Boolean).join('  ·  ')}
+                {[relativeDay(calendarDaysUntil(lead.iso), t), startTime(lead.iso), lead.location].filter(Boolean).join('  ·  ')}
               </Text>
             ) : null}
           </View>
@@ -319,23 +287,23 @@ export default function HomeSection({ isActive }: { isActive?: boolean }) {
  * louder than the session you actually have to turn up to.
  */
 function MatchLine({ match, t }: {
-  match: { opponent: string; isHome: boolean | null; iso: string; logo: string | null } | null;
+  match: NextMatch | null;
   t: TFunction;
 }) {
   if (!match) {
     return <Text style={styles.matchLine}>{t('home.noMatch')}</Text>;
   }
-  const days = calendarDaysUntil(match.iso);
+  const days = calendarDaysUntil(match.match_date);
   const when = days === 0 ? t('home.matchToday')
     : days === 1 ? t('home.matchTomorrow')
     : t('home.matchInDays', { count: days });
-  const venue = match.isHome === false ? ` ${t('home.awayShort')}`
-    : match.isHome ? ` ${t('home.homeShort')}` : '';
+  const venue = match.is_home === false ? ` ${t('home.awayShort')}`
+    : match.is_home ? ` ${t('home.homeShort')}` : '';
   return (
     <View style={styles.matchRow}>
-      <Crest url={match.logo} name={match.opponent} size={20} />
+      <Crest url={match.opponent_logo_url} name={match.opponent} size={20} />
       <Text style={styles.matchLine} numberOfLines={1}>
-        {match.opponent}{venue}  ·  {when} {localTime(match.iso)}
+        {match.opponent}{venue}  ·  {when} {localTime(match.match_date)}
       </Text>
     </View>
   );
@@ -408,11 +376,14 @@ function allDay(iso: string): boolean {
   return d.getHours() === 0 && d.getMinutes() === 0;
 }
 
-function mockKickoff(days: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() + days);
-  d.setHours(20, 0, 0, 0);
-  return d.toISOString();
+/** An all-day event has no time: "00:00" is not when anybody turns up. */
+function startTime(iso: string): string | null {
+  return allDay(iso) ? null : localTime(iso);
+}
+
+/** Named as Schedule names it: "vs Brann", "Away vs Brann". */
+function matchTitle(m: NextMatch, t: TFunction): string {
+  return t(m.is_home === false ? 'schedule.awayVs' : 'schedule.homeVs', { opponent: m.opponent });
 }
 
 // ── Styles ─────────────────────────────────────────────────────────────────
