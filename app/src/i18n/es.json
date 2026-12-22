@@ -66,7 +66,11 @@
     "createTitle": "Crear un equipo nuevo",
     "createSub": "Recibes un código de equipo para enviar a todos.",
     "createHint": "¿Cómo se llama tu equipo? Podrás compartir el código cuando entres.",
-    "joinNamed": "Unirme a {{team}}"
+    "joinNamed": "Unirme a {{team}}",
+    "legalPrefix": "Al registrarte aceptas las",
+    "legalTerms": "condiciones",
+    "legalAnd": "y la",
+    "legalPrivacy": "política de privacidad"
   },
   "language": {
     "label": "Idioma",
@@ -304,7 +308,15 @@
     "signOutBody": "Necesitarás tu correo y tu contraseña para volver a entrar.",
     "invite": "Invitar compañeros",
     "inviteMessage": "Únete a {{team}} en Players Lounge. Código: {{code}}",
-    "inviteMessageLink": "Únete a {{team}} en Players Lounge.\n\n1. Descarga la app: {{link}}\n2. Regístrate con el código {{code}}"
+    "inviteMessageLink": "Únete a {{team}} en Players Lounge.\n\n1. Descarga la app: {{link}}\n2. Regístrate con el código {{code}}",
+    "delete": "Eliminar cuenta",
+    "deleteTitle": "¿Eliminar tu cuenta?",
+    "deleteBody": "Tu acceso, mensajes, fotos y votaciones se borran para siempre. Las multas y los pagos se quedan en el bote sin tu nombre. No se puede deshacer.",
+    "deleteFailed": "Tu cuenta no se ha eliminado",
+    "deleteFailedBody": "Comprueba tu conexión e inténtalo de nuevo.",
+    "blocked": "Compañeros bloqueados",
+    "unblock": "Desbloquear a {{name}}",
+    "privacy": "Privacidad y condiciones"
   },
   "pay": {
     "title": "Pagar una multa",
@@ -397,7 +409,9 @@
     "endPassedBody": "La hora de fin ya ha pasado. Elige una hora al menos unos minutos más tarde.",
     "vote": "Votar",
     "changeVote": "Cambiar",
-    "you": "tú"
+    "you": "tú",
+    "reportTitle": "¿Denunciar esta votación?",
+    "reportBody": "El admin del equipo y Players Lounge la revisarán. Ya no la verás."
   },
   "activities": {
     "title": "Actividades"
@@ -419,7 +433,14 @@
     "takePhoto": "Hacer foto",
     "cameraOffTitle": "La cámara está desactivada para Players Lounge",
     "cameraOffBody": "Actívala en Ajustes para hacer fotos para el chat.",
-    "openSettings": "Abrir Ajustes"
+    "openSettings": "Abrir Ajustes",
+    "report": "Denunciar",
+    "reportedTitle": "Denunciado",
+    "reportedBody": "El admin del equipo y Players Lounge lo revisarán. Ya no verás el mensaje.",
+    "block": "Bloquear",
+    "blockName": "Bloquear a {{name}}",
+    "blockTitle": "¿Bloquear a {{name}}?",
+    "blockBody": "No verás sus mensajes ni sus votaciones. No recibe ningún aviso y sigue en el equipo."
   },
   "fineForm": {
     "newTitle": "Nueva multa",

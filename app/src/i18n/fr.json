@@ -66,7 +66,11 @@
     "createTitle": "Créer une équipe",
     "createSub": "Tu reçois un code d'équipe à envoyer à tous.",
     "createHint": "Comment s'appelle ton équipe ? Tu pourras partager le code une fois dedans.",
-    "joinNamed": "Rejoindre {{team}}"
+    "joinNamed": "Rejoindre {{team}}",
+    "legalPrefix": "En t'inscrivant, tu acceptes les",
+    "legalTerms": "conditions",
+    "legalAnd": "et la",
+    "legalPrivacy": "politique de confidentialité"
   },
   "language": {
     "label": "Langue",
@@ -304,7 +308,15 @@
     "signOutBody": "Il te faudra ton e-mail et ton mot de passe pour revenir.",
     "invite": "Inviter des coéquipiers",
     "inviteMessage": "Rejoins {{team}} sur Players Lounge. Code : {{code}}",
-    "inviteMessageLink": "Rejoins {{team}} sur Players Lounge.\n\n1. Télécharge l'app : {{link}}\n2. Inscris-toi avec le code {{code}}"
+    "inviteMessageLink": "Rejoins {{team}} sur Players Lounge.\n\n1. Télécharge l'app : {{link}}\n2. Inscris-toi avec le code {{code}}",
+    "delete": "Supprimer le compte",
+    "deleteTitle": "Supprimer ton compte ?",
+    "deleteBody": "Ta connexion, tes messages, photos et votes sont supprimés pour de bon. Les amendes et paiements restent dans la caisse sans ton nom. C'est irréversible.",
+    "deleteFailed": "Ton compte n'a pas été supprimé",
+    "deleteFailedBody": "Vérifie ta connexion et réessaie.",
+    "blocked": "Coéquipiers bloqués",
+    "unblock": "Débloquer {{name}}",
+    "privacy": "Confidentialité et conditions"
   },
   "pay": {
     "title": "Payer une amende",
@@ -397,7 +409,9 @@
     "endPassedBody": "L'heure de fin est déjà passée. Choisis une heure dans quelques minutes au moins.",
     "vote": "Voter",
     "changeVote": "Changer",
-    "you": "toi"
+    "you": "toi",
+    "reportTitle": "Signaler ce vote ?",
+    "reportBody": "L'admin de l'équipe et Players Lounge vont regarder. Tu ne le verras plus."
   },
   "activities": {
     "title": "Activités"
@@ -419,7 +433,14 @@
     "takePhoto": "Prendre une photo",
     "cameraOffTitle": "L'appareil photo est désactivé pour Players Lounge",
     "cameraOffBody": "Active-le dans Réglages pour prendre des photos pour le chat.",
-    "openSettings": "Ouvrir Réglages"
+    "openSettings": "Ouvrir Réglages",
+    "report": "Signaler",
+    "reportedTitle": "Signalé",
+    "reportedBody": "L'admin de l'équipe et Players Lounge vont regarder. Tu ne verras plus ce message.",
+    "block": "Bloquer",
+    "blockName": "Bloquer {{name}}",
+    "blockTitle": "Bloquer {{name}} ?",
+    "blockBody": "Tu ne verras plus ses messages ni ses votes. Cette personne n'est pas prévenue et reste dans l'équipe."
   },
   "fineForm": {
     "newTitle": "Nouvelle amende",

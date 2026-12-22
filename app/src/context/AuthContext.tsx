@@ -35,6 +35,8 @@ interface AuthContextType {
   profileError: string | null;
   loading: boolean;
   signOut: () => Promise<void>;
+  /** Deletes the account for good. False if it did not go through. */
+  deleteAccount: () => Promise<boolean>;
   refreshProfile: () => Promise<void>;
 }
 
@@ -44,6 +46,7 @@ const AuthContext = createContext<AuthContextType>({
   profileError: null,
   loading: true,
   signOut: async () => {},
+  deleteAccount: async () => false,
   refreshProfile: async () => {},
 });
 
@@ -256,8 +259,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await supabase.auth.signOut();
   };
 
+  const deleteAccount = async () => {
+    const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' });
+    if (error) return false;
+    // The login is gone on the server; this only clears the phone.
+    await supabase.auth.signOut({ scope: 'local' });
+    return true;
+  };
+
   return (
-    <AuthContext.Provider value={{ session, profile, profileError, loading, signOut, refreshProfile }}>
+    <AuthContext.Provider value={{ session, profile, profileError, loading, signOut, deleteAccount, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );

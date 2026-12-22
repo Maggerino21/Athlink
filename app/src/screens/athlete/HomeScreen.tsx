@@ -39,7 +39,7 @@
  * `onTabSelected` model below.
  */
 import React, { useState, useEffect, useCallback } from 'react';
-import { ActionSheetIOS, Alert, Modal, Share, StyleSheet, View } from 'react-native';
+import { ActionSheetIOS, Alert, Linking, Modal, Share, StyleSheet, View } from 'react-native';
 import { LANGUAGES } from '../../i18n/languages';
 import { StatusBar } from 'expo-status-bar';
 import { Tabs, type TabSelectedEvent } from 'react-native-screens';
@@ -54,7 +54,8 @@ import { supabase } from '../../lib/supabase';
 import haptics from '../../utils/haptics';
 import AthleteFrame from '../../components/athlete/AthleteFrame';
 import HomeSection from '../../components/athlete/sections/HomeSection';
-import { APP_DOWNLOAD_URL } from '../../utils/links';
+import { APP_DOWNLOAD_URL, PRIVACY_URL } from '../../utils/links';
+import { confirmDeleteAccount } from '../../utils/confirmDeleteAccount';
 import HomeBackdrop, { BackdropLight } from '../../components/athlete/HomeBackdrop';
 import ScheduleSection from '../../components/athlete/sections/ScheduleSection';
 import FinesSection from '../../components/athlete/sections/FinesSection';
@@ -102,7 +103,7 @@ function formatDate() {
 
 export default function HomeScreen() {
   const { t } = useTranslation();
-  const { profile, signOut, refreshProfile } = useAuth();
+  const { profile, signOut, deleteAccount, refreshProfile } = useAuth();
   const [activeKey, setActiveKey] = useState<string>(SECTIONS[0].id);
   /**
    * Optimistic-concurrency token for the native tab selection, new in
@@ -230,19 +231,43 @@ export default function HomeScreen() {
     );
   }, [profile, refreshProfile, t]);
 
+  /** The people you blocked; tap one to see them again. */
+  const showBlocked = useCallback(() => {
+    const people = [...chat.blocked].map(id => ({ id, name: chat.members.get(id)?.name ?? '—' }));
+    ActionSheetIOS.showActionSheetWithOptions(
+      {
+        options: [...people.map(p => t('account.unblock', { name: p.name })), t('common.cancel')],
+        cancelButtonIndex: people.length,
+        title: t('account.blocked'),
+      },
+      async i => {
+        const err = people[i] ? await chat.setBlocked(people[i].id, false) : null;
+        if (err) Alert.alert(t('chat.failed'), err);
+      },
+    );
+  }, [chat, t]);
+
   /** The avatar is the way to everything about you and the team. */
   const openAccountMenu = useCallback(() => {
     haptics.selection();
-    const options = [t('account.invite'), t('language.label'), t('common.signOut'), t('common.cancel')];
+    const items: { label: string; run: () => void }[] = [
+      { label: t('account.invite'), run: inviteTeammates },
+      { label: t('language.label'), run: pickLanguage },
+      ...(chat.blocked.size > 0 ? [{ label: t('account.blocked'), run: showBlocked }] : []),
+      ...(PRIVACY_URL ? [{ label: t('account.privacy'), run: () => { Linking.openURL(PRIVACY_URL); } }] : []),
+      { label: t('common.signOut'), run: confirmSignOut },
+      { label: t('account.delete'), run: () => confirmDeleteAccount(t, deleteAccount) },
+    ];
     ActionSheetIOS.showActionSheetWithOptions(
-      { options, cancelButtonIndex: 3, destructiveButtonIndex: 2, title: profile?.club_name ?? undefined },
-      i => {
-        if (i === 0) inviteTeammates();
-        else if (i === 1) pickLanguage();
-        else if (i === 2) confirmSignOut();
+      {
+        options: [...items.map(x => x.label), t('common.cancel')],
+        cancelButtonIndex: items.length,
+        destructiveButtonIndex: items.length - 1,
+        title: profile?.club_name ?? undefined,
       },
+      i => items[i]?.run(),
     );
-  }, [confirmSignOut, inviteTeammates, pickLanguage, profile?.club_name, t]);
+  }, [chat.blocked, confirmSignOut, deleteAccount, inviteTeammates, pickLanguage, profile?.club_name, showBlocked, t]);
 
   const name     = profile?.full_name ?? '';
   const initials = name ? getInitials(name) : '?';

@@ -66,7 +66,11 @@
     "createTitle": "Start et nytt lag",
     "createSub": "Du får en lagkode å sende til alle.",
     "createHint": "Hva heter laget? Du kan dele koden når du er inne.",
-    "joinNamed": "Bli med i {{team}}"
+    "joinNamed": "Bli med i {{team}}",
+    "legalPrefix": "Ved å registrere deg godtar du",
+    "legalTerms": "vilkårene",
+    "legalAnd": "og",
+    "legalPrivacy": "personvernerklæringen"
   },
   "language": {
     "label": "Språk",
@@ -304,7 +308,15 @@
     "signOutBody": "Du trenger e-posten og passordet ditt for å komme inn igjen.",
     "invite": "Inviter lagkamerater",
     "inviteMessage": "Bli med i {{team}} på Players Lounge. Lagkode: {{code}}",
-    "inviteMessageLink": "Bli med i {{team}} på Players Lounge.\n\n1. Last ned appen: {{link}}\n2. Registrer deg med lagkode {{code}}"
+    "inviteMessageLink": "Bli med i {{team}} på Players Lounge.\n\n1. Last ned appen: {{link}}\n2. Registrer deg med lagkode {{code}}",
+    "delete": "Slett konto",
+    "deleteTitle": "Slette kontoen din?",
+    "deleteBody": "Innlogging, meldinger, bilder og avstemninger slettes for godt. Bøter og betalinger blir stående i botkassa uten navnet ditt. Dette kan ikke angres.",
+    "deleteFailed": "Kontoen ble ikke slettet",
+    "deleteFailedBody": "Sjekk nettet og prøv igjen.",
+    "blocked": "Blokkerte lagkamerater",
+    "unblock": "Opphev blokkering av {{name}}",
+    "privacy": "Personvern og vilkår"
   },
   "pay": {
     "title": "Betal bot",
@@ -397,7 +409,9 @@
     "endPassedBody": "Sluttiden har allerede passert. Velg et tidspunkt minst noen minutter fram.",
     "vote": "Stem",
     "changeVote": "Endre",
-    "you": "deg"
+    "you": "deg",
+    "reportTitle": "Rapportere avstemningen?",
+    "reportBody": "Lagadmin og Players Lounge ser på den. Du ser den ikke lenger."
   },
   "activities": {
     "title": "Aktiviteter"
@@ -419,7 +433,14 @@
     "takePhoto": "Ta bilde",
     "cameraOffTitle": "Kameraet er av for Players Lounge",
     "cameraOffBody": "Slå det på i Innstillinger for å ta bilder til chatten.",
-    "openSettings": "Åpne Innstillinger"
+    "openSettings": "Åpne Innstillinger",
+    "report": "Rapporter",
+    "reportedTitle": "Rapportert",
+    "reportedBody": "Lagadmin og Players Lounge ser på det. Du ser ikke meldingen lenger.",
+    "block": "Blokker",
+    "blockName": "Blokker {{name}}",
+    "blockTitle": "Blokkere {{name}}?",
+    "blockBody": "Du ser ikke meldingene eller avstemningene deres. De får ikke beskjed, og er fortsatt med på laget."
   },
   "fineForm": {
     "newTitle": "Ny bot",

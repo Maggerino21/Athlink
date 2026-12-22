@@ -114,6 +114,22 @@ export function PollCard({ poll, t }: { poll: Poll; t: TFunction }) {
     ]);
   };
 
+  const report = () => {
+    Alert.alert(t('polls.reportTitle'), t('polls.reportBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('chat.report'),
+        style: 'destructive',
+        onPress: async () => {
+          const { error } = await supabase.rpc('report_content', { p_kind: 'poll', p_id: poll.id });
+          if (error) { Alert.alert(t('polls.failed'), error.message); return; }
+          haptics.soft();
+          notifyPollsChanged();
+        },
+      },
+    ]);
+  };
+
   const meta = poll.open
     ? `${endsIn(poll.closesAt, t)}  ·  ${t('polls.turnout', { count: poll.voters, total: poll.squad })}`
     : `${t('polls.ended')}  ·  ${t('polls.votes', { count: poll.voters })}`;
@@ -141,20 +157,23 @@ export function PollCard({ poll, t }: { poll: Poll; t: TFunction }) {
 
       {poll.open && !poll.myVote ? <Text style={styles.hint}>{t('polls.secret')}</Text> : null}
 
-      {(poll.open && poll.mine) || poll.canRemove ? (
-        <View style={styles.actions}>
-          {poll.open && poll.mine ? (
-            <PressableScale style={styles.action} scaleTo={0.95} onPress={endNow}>
-              <Text style={styles.actionText}>{t('polls.endNow')}</Text>
-            </PressableScale>
-          ) : null}
-          {poll.canRemove ? (
-            <PressableScale style={styles.action} scaleTo={0.95} onPress={remove}>
-              <Text style={styles.actionText}>{t('polls.remove')}</Text>
-            </PressableScale>
-          ) : null}
-        </View>
-      ) : null}
+      <View style={styles.actions}>
+        {poll.open && poll.mine ? (
+          <PressableScale style={styles.action} scaleTo={0.95} onPress={endNow}>
+            <Text style={styles.actionText}>{t('polls.endNow')}</Text>
+          </PressableScale>
+        ) : null}
+        {poll.canRemove ? (
+          <PressableScale style={styles.action} scaleTo={0.95} onPress={remove}>
+            <Text style={styles.actionText}>{t('polls.remove')}</Text>
+          </PressableScale>
+        ) : null}
+        {!poll.mine ? (
+          <PressableScale style={styles.action} scaleTo={0.95} onPress={report}>
+            <Text style={styles.actionText}>{t('chat.report')}</Text>
+          </PressableScale>
+        ) : null}
+      </View>
     </View>
   );
 }

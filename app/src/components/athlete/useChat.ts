@@ -12,15 +12,20 @@
  *   replaces the bubble instead of doubling it, and a retry can never post
  *   twice. A send that fails stays on screen as "not sent", tap to retry.
  *
+ * - **Blocking and reporting** hide things on this phone only. The server skips
+ *   a blocked person's notifications and unread count; the words are filtered
+ *   here, because the live channel and the cache carry everybody's.
+ *
  * One instance lives in HomeScreen (it also feeds the tab badge) and is handed
  * to ChatSection, so the subscription survives switching tabs.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { readCache, writeCache } from '../../utils/cache';
+import { notifyPollsChanged } from './usePolls';
 import { preparePhoto, primePhotoUrls, uploadPhoto } from './chatImages';
 
 export interface ChatMessage {
@@ -36,7 +41,11 @@ export interface ChatMessage {
   image?: { path: string | null; localUri?: string; w: number; h: number };
 }
 
-export interface Member { id: string; name: string; avatarUrl: string | null }
+export interface Member {
+  id: string; name: string; avatarUrl: string | null;
+  /** What the thread calls them: a first name, or "Former player" in full. */
+  short: string;
+}
 
 const PAGE = 50;
 
@@ -93,6 +102,15 @@ export function useChat(isActive: boolean) {
   const [unread, setUnread] = useState(0);
   const [muted, setMutedState] = useState(false);
   const [canModerate, setCanModerate] = useState(false);
+  /** People this player blocked, and messages they reported. Both are hidden. */
+  const [blocked, setBlockedIds] = useState<Set<string>>(
+    () => new Set((me && readCache<string[]>(me, 'chat-blocked')) || []),
+  );
+  const [reported, setReported] = useState<Set<string>>(
+    () => new Set((me && readCache<string[]>(me, 'chat-reported')) || []),
+  );
+  const blockedRef = useRef(blocked);
+  blockedRef.current = blocked;
   if (me) primePhotoUrls(me);
   const activeRef = useRef(isActive);
   activeRef.current = isActive;
@@ -111,16 +129,27 @@ export function useChat(isActive: boolean) {
   const loadMembers = useCallback(async () => {
     if (!club) return;
     const [{ data }, meRes] = await Promise.all([
-      supabase.from('profiles').select('id, full_name, avatar_url').eq('club_id', club).eq('role', 'athlete'),
+      supabase.from('profiles').select('id, full_name, avatar_url, removed_at').eq('club_id', club).eq('role', 'athlete'),
       supabase.from('profiles').select('is_club_manager').eq('id', me ?? '').maybeSingle(),
     ]);
     // Who may remove anyone's message: the team admin only, mirroring
     // delete_message on the server. Not the botsjef — fines and moderation
     // are kept apart (2026-12-14).
     setCanModerate(!!(meRes.data as { is_club_manager: boolean } | null)?.is_club_manager);
-    setMembers(new Map((data ?? []).map((p: { id: string; full_name: string | null; avatar_url: string | null }) =>
-      [p.id, { id: p.id, name: p.full_name ?? '—', avatarUrl: p.avatar_url }])));
+    setMembers(new Map((data ?? []).map((p: { id: string; full_name: string | null; avatar_url: string | null; removed_at: string | null }) =>
+      [p.id, { id: p.id, name: p.full_name ?? '—', avatarUrl: p.avatar_url,
+        short: p.removed_at ? p.full_name ?? '—' : (p.full_name ?? '—').split(' ')[0] }])));
   }, [club, me]);
+
+  const loadHidden = useCallback(async () => {
+    const [b, r] = await Promise.all([
+      supabase.from('user_blocks').select('blocked_id'),
+      supabase.from('content_reports').select('target_id').eq('kind', 'message'),
+    ]);
+    // A failed read keeps what is hidden hidden.
+    if (b.data) setBlockedIds(new Set((b.data as { blocked_id: string }[]).map(x => x.blocked_id)));
+    if (r.data) setReported(new Set((r.data as { target_id: string }[]).map(x => x.target_id)));
+  }, []);
 
   const markRead = useCallback(() => {
     setUnread(0);
@@ -150,6 +179,7 @@ export function useChat(isActive: boolean) {
   useEffect(() => {
     if (!club) return;
     loadMembers();
+    loadHidden();
     loadLatest();
     loadUnread();
 
@@ -163,7 +193,7 @@ export function useChat(isActive: boolean) {
         .on('broadcast', { event: 'message' }, ({ payload }) => {
           const m = fromRow(payload as Row);
           setMessages(prev => merge(prev, [m]));
-          if (m.senderId !== me) {
+          if (m.senderId !== me && !blockedRef.current.has(m.senderId)) {
             if (activeRef.current) markRead();
             else setUnread(n => Math.min(99, n + 1));
           }
@@ -186,7 +216,7 @@ export function useChat(isActive: boolean) {
       sub.remove();
       if (channel) supabase.removeChannel(channel);
     };
-  }, [club, me, loadLatest, loadMembers, loadUnread, markRead]);
+  }, [club, me, loadLatest, loadMembers, loadHidden, loadUnread, markRead]);
 
   // Opening the tab reads everything.
   useEffect(() => { if (isActive) markRead(); }, [isActive, markRead]);
@@ -197,6 +227,12 @@ export function useChat(isActive: boolean) {
     if (me && loaded) writeCache(me, 'chat', messages.filter(m => m.status === 'sent').slice(0, PAGE)
       .map(m => (m.image?.localUri ? { ...m, image: { ...m.image, localUri: undefined } } : m)));
   }, [messages, loaded, me]);
+
+  useEffect(() => {
+    if (!me) return;
+    writeCache(me, 'chat-blocked', [...blocked]);
+    writeCache(me, 'chat-reported', [...reported]);
+  }, [blocked, reported, me]);
 
   const loadOlder = useCallback(async () => {
     if (!club || !hasOlder) return;
@@ -273,7 +309,31 @@ export function useChat(isActive: boolean) {
     return error?.message ?? null;
   }, []);
 
-  return { messages, members, loaded, hasOlder, unread, muted, setMuted, canModerate, send, sendPhoto, retry, remove, loadOlder, me };
+  /** Tell the team admin (and us) about a message. It leaves this phone at once. */
+  const report = useCallback(async (id: string) => {
+    const { error } = await supabase.rpc('report_content', { p_kind: 'message', p_id: id });
+    if (!error) setReported(prev => new Set(prev).add(id));
+    return error?.message ?? null;
+  }, []);
+
+  const setBlocked = useCallback(async (personId: string, value: boolean) => {
+    const { error } = await supabase.rpc('set_blocked', { p_profile_id: personId, p_blocked: value });
+    if (error) return error.message;
+    setBlockedIds(prev => {
+      const next = new Set(prev);
+      if (value) next.add(personId); else next.delete(personId);
+      return next;
+    });
+    notifyPollsChanged(); // their polls go, or come back, too
+    return null;
+  }, []);
+
+  const visible = useMemo(
+    () => messages.filter(m => !blocked.has(m.senderId) && !reported.has(m.id)),
+    [messages, blocked, reported],
+  );
+
+  return { messages: visible, blocked, report, setBlocked, members, loaded, hasOlder, unread, muted, setMuted, canModerate, send, sendPhoto, retry, remove, loadOlder, me };
 }
 
 export type Chat = ReturnType<typeof useChat>;

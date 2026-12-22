@@ -279,6 +279,20 @@ calendar days**, not `ceil(ms / 86400000)`.
 reactions and rules goes through SECURITY DEFINER functions. Keep this pattern for chat,
 votes and fines.
 
+### App Store safety (`20261222100000_app_store_safety.sql`)
+
+- **Delete account** is the `delete-account` Edge Function: photos, then
+  `delete_account_data()`, then the auth user. The `profiles` row stays as "Former player" so
+  the fine box still adds up, which is why `profiles.id` has **no foreign key to
+  `auth.users`**. A new table holding personal data must be added to `delete_account_data()`.
+- **Report** (`report_content`) and **block** (`set_blocked`). `useChat` hides blocked and
+  reported messages on the phone; the server skips their pushes and unread count.
+  `app_operators` lists who hears about every report. We promise to act within 24 hours.
+- **Word filter**: the `filter_words` trigger masks `blocked_words` in everything players
+  write. A new free-text column needs the trigger too.
+- Privacy, terms and support pages: `docs/site`, uploaded by hand to
+  playerslounge.netlify.app. App Store texts: `docs/app-store-listing.md`.
+
 ## Database schema (key tables)
 
 | Table | Purpose |
@@ -549,14 +563,17 @@ Dev-only data in a dev-only project.
 |---|---|---|
 | `coach@test.no` | `test1234` | Staff, club "FC United" |
 
-### Test team — Testlaget IL
+### Cup team — Samurai
 
-The cup-beta test team, made through the phone signup on 2026-12-11. Athlete code `E9C749`.
+A **real team** since 2026-12-15 (it was the test team Testlaget IL). Magne
+(`magne@pl.demo`, own password) is team admin and fine manager. Test Kaptein was removed;
+don't sign in with it. Never seed or test here.
 
-| Email | Password | Role |
-|---|---|---|
-| `kaptein@lounge.test` | `lounge2026` | Test Kaptein — **team admin** (created the team) |
-| `magne@pl.demo` | Magne's own | Magne — **fine manager** (moved from Test Kaptein for testing, 2026-12-14) |
+### Review team — Fjordvik FK
+
+Invented players, for Apple's reviewer and for testing. Built by
+`supabase/seed/review_team.mjs`; sign in as `alex.reviewer@review.lounge.test` with
+`REVIEW_PASSWORD` from `app/.env`. **This repo is public: never commit a password.**
 
 ### Demo club — Bodø/Glimt
 
@@ -599,6 +616,8 @@ SELECT name, invite_code, primary_color FROM clubs;
 - **Vipps is not connected**, and Vipps offers no prefilled link to a private person (see
   Launch timing and scope).
 - **No Settings screen** — language can't be changed after signup.
-- **GDPR / minors** — no retention policy, no deletion path, no processor agreement.
+- **GDPR / minors** — no retention policy and no processor agreement. Deleting an account
+  works (below).
+- **No forgot-password** — needs a domain and an email provider first.
 - **Nothing stores a match's competition** — `football` receives `league`, `matches` has no
   column for it.

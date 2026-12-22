@@ -66,7 +66,11 @@
     "createTitle": "Neues Team gründen",
     "createSub": "Du bekommst einen Teamcode für alle.",
     "createHint": "Wie heißt dein Team? Den Code kannst du teilen, sobald du drin bist.",
-    "joinNamed": "{{team}} beitreten"
+    "joinNamed": "{{team}} beitreten",
+    "legalPrefix": "Mit der Anmeldung akzeptierst du die",
+    "legalTerms": "Nutzungsbedingungen",
+    "legalAnd": "und die",
+    "legalPrivacy": "Datenschutzerklärung"
   },
   "language": {
     "label": "Sprache",
@@ -304,7 +308,15 @@
     "signOutBody": "Du brauchst E-Mail und Passwort, um wieder hineinzukommen.",
     "invite": "Mitspieler einladen",
     "inviteMessage": "Tritt {{team}} bei Players Lounge bei. Teamcode: {{code}}",
-    "inviteMessageLink": "Tritt {{team}} bei Players Lounge bei.\n\n1. App laden: {{link}}\n2. Mit Teamcode {{code}} registrieren"
+    "inviteMessageLink": "Tritt {{team}} bei Players Lounge bei.\n\n1. App laden: {{link}}\n2. Mit Teamcode {{code}} registrieren",
+    "delete": "Konto löschen",
+    "deleteTitle": "Dein Konto löschen?",
+    "deleteBody": "Login, Nachrichten, Fotos und Abstimmungen werden endgültig gelöscht. Strafen und Zahlungen bleiben ohne deinen Namen in der Mannschaftskasse. Das kann nicht rückgängig gemacht werden.",
+    "deleteFailed": "Dein Konto wurde nicht gelöscht",
+    "deleteFailedBody": "Prüfe deine Verbindung und versuche es noch einmal.",
+    "blocked": "Blockierte Mitspieler",
+    "unblock": "{{name}} nicht mehr blockieren",
+    "privacy": "Datenschutz und Nutzungsbedingungen"
   },
   "pay": {
     "title": "Strafe zahlen",
@@ -397,7 +409,9 @@
     "endPassedBody": "Die Endzeit ist schon vorbei. Wähle eine Zeit, die mindestens ein paar Minuten entfernt ist.",
     "vote": "Abstimmen",
     "changeVote": "Ändern",
-    "you": "du"
+    "you": "du",
+    "reportTitle": "Diese Abstimmung melden?",
+    "reportBody": "Der Team-Admin und Players Lounge sehen sie sich an. Du siehst sie nicht mehr."
   },
   "activities": {
     "title": "Aktivitäten"
@@ -419,7 +433,14 @@
     "takePhoto": "Foto aufnehmen",
     "cameraOffTitle": "Kamera ist für Players Lounge aus",
     "cameraOffBody": "Schalte sie in den Einstellungen ein, um Fotos für den Chat zu machen.",
-    "openSettings": "Einstellungen öffnen"
+    "openSettings": "Einstellungen öffnen",
+    "report": "Melden",
+    "reportedTitle": "Gemeldet",
+    "reportedBody": "Der Team-Admin und Players Lounge sehen es sich an. Du siehst die Nachricht nicht mehr.",
+    "block": "Blockieren",
+    "blockName": "{{name}} blockieren",
+    "blockTitle": "{{name}} blockieren?",
+    "blockBody": "Du siehst keine Nachrichten und Abstimmungen dieser Person mehr. Sie erfährt nichts davon und bleibt im Team."
   },
   "fineForm": {
     "newTitle": "Neue Strafe",

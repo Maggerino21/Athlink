@@ -12,8 +12,8 @@
  *   wherever the day changes.
  * - Yours are the near-white fill on the right; everyone else's are the raised
  *   card grey on the left. No colour per person — the name says who.
- * - Long-press a bubble: Copy, or Remove (your own; anyone's for the botsjef or
- *   a club manager).
+ * - Long-press a bubble: Copy; Report and Block on someone else's; Remove on
+ *   your own (anyone's for the team admin).
  * - The composer rides the keyboard on the UI thread
  *   (react-native-keyboard-controller), sitting above the tab bar when the
  *   keyboard is down.
@@ -93,20 +93,46 @@ export default function ChatSection({ chat }: { chat: Chat }) {
   const onLongPress = useCallback((m: ChatMessage) => {
     if (m.deleted || m.status !== 'sent') return;
     haptics.medium();
-    const canRemove = m.senderId === chat.me || chat.canModerate;
-    // A photo has nothing to copy; only Remove, and only for those allowed.
-    const copyable = !!m.body;
-    if (!copyable && !canRemove) return;
-    const options = [...(copyable ? [t('chat.copy')] : []), ...(canRemove ? [t('chat.remove')] : []), t('common.cancel')];
-    ActionSheetIOS.showActionSheetWithOptions(
-      { options, cancelButtonIndex: options.length - 1, destructiveButtonIndex: canRemove ? options.length - 2 : undefined },
-      async i => {
-        if (copyable && i === 0 && m.body) await Clipboard.setStringAsync(m.body);
-        if (canRemove && i === options.length - 2) {
-          const err = await chat.remove(m.id);
+    const mine = m.senderId === chat.me;
+    const first = chat.members.get(m.senderId)?.short ?? '—';
+
+    const report = async () => {
+      const err = await chat.report(m.id);
+      if (err) Alert.alert(t('chat.failed'), err);
+      else Alert.alert(t('chat.reportedTitle'), t('chat.reportedBody'));
+    };
+    const block = () => Alert.alert(t('chat.blockTitle', { name: first }), t('chat.blockBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('chat.block'), style: 'destructive',
+        onPress: async () => {
+          const err = await chat.setBlocked(m.senderId, true);
           if (err) Alert.alert(t('chat.failed'), err);
-        }
+        },
       },
+    ]);
+    const remove = async () => {
+      const err = await chat.remove(m.id);
+      if (err) Alert.alert(t('chat.failed'), err);
+    };
+
+    // A photo has nothing to copy. Your own can be removed; anyone else's can
+    // be reported, and its sender blocked.
+    const actions: { label: string; run: () => void }[] = [
+      ...(m.body ? [{ label: t('chat.copy'), run: () => { Clipboard.setStringAsync(m.body!); } }] : []),
+      ...(!mine ? [
+        { label: t('chat.report'), run: report },
+        { label: t('chat.blockName', { name: first }), run: block },
+      ] : []),
+      ...(mine || chat.canModerate ? [{ label: t('chat.remove'), run: remove }] : []),
+    ];
+    ActionSheetIOS.showActionSheetWithOptions(
+      {
+        options: [...actions.map(x => x.label), t('common.cancel')],
+        cancelButtonIndex: actions.length,
+        destructiveButtonIndex: mine || chat.canModerate ? actions.length - 1 : undefined,
+      },
+      i => actions[i]?.run(),
     );
   }, [chat, t]);
 
@@ -153,7 +179,7 @@ export default function ChatSection({ chat }: { chat: Chat }) {
               <Bubble
                 m={item}
                 mine={mine}
-                name={!mine && startsGroup ? chat.members.get(item.senderId)?.name ?? '—' : null}
+                name={!mine && startsGroup ? chat.members.get(item.senderId)?.short ?? '—' : null}
                 showTime={endsGroup}
                 day={newDay ? dayLabel(item.createdAt, t) : null}
                 t={t}
@@ -202,7 +228,7 @@ function Bubble({ m, mine, name, showTime, day, t, onLongPress, onRetry, onOpenP
   return (
     <Animated.View entering={m.status === 'sending' ? FadeIn.duration(160) : undefined}>
       {day ? <Text style={styles.day}>{day}</Text> : null}
-      {name ? <Text style={styles.name}>{name.split(' ')[0]}</Text> : null}
+      {name ? <Text style={styles.name}>{name}</Text> : null}
       {m.image && !m.deleted ? (
         <View style={[styles.row, mine && styles.rowMine]}>
           <PhotoTile

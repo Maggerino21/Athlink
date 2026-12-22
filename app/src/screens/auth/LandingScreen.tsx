@@ -26,7 +26,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, Dimensions,
   Modal, ScrollView, Image,
-  ActivityIndicator,
+  ActivityIndicator, Linking,
 } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -45,6 +45,7 @@ import LanguagePicker from '../../components/ui/LanguagePicker';
 import AthlinkMark from '../../components/ui/AthlinkMark';
 import PressableScale from '../../components/ui/PressableScale';
 import { hsla } from '../../utils/theme';
+import { PRIVACY_URL, TERMS_URL } from '../../utils/links';
 import { SURFACE, TEXT, LINE, RADIUS } from '../../utils/tokens';
 import { DISPLAY_FONT, DISPLAY_FONT_LARGE, UI_FONT, UI_FONT_REGULAR } from '../../utils/type';
 
@@ -506,6 +507,15 @@ function SignupSheet({
             </Text>
         }
       </TouchableOpacity>
+
+      {TERMS_URL && PRIVACY_URL ? (
+        <Text style={[sheetStyles.switchText, { textAlign: 'center', marginTop: 16 }]}>
+          {t('signup.legalPrefix')}{' '}
+          <Text style={sheetStyles.switchLink} onPress={() => Linking.openURL(TERMS_URL)}>{t('signup.legalTerms')}</Text>
+          {' '}{t('signup.legalAnd')}{' '}
+          <Text style={sheetStyles.switchLink} onPress={() => Linking.openURL(PRIVACY_URL)}>{t('signup.legalPrivacy')}</Text>.
+        </Text>
+      ) : null}
     </BottomSheet>
   );
 }

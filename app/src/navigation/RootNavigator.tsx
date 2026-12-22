@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { supabase } from '../lib/supabase';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
+import { confirmDeleteAccount } from '../utils/confirmDeleteAccount';
 import { useAuth } from '../context/AuthContext';
 import LandingScreen from '../screens/auth/LandingScreen';
 import HomeScreen from '../screens/athlete/HomeScreen';
@@ -246,13 +247,13 @@ function StaffNavigator() {
 // ── Root: reads auth state and routes accordingly ──────────────────────────
 export default function RootNavigator() {
   const { t } = useTranslation();
-  const { session, profile, profileError, loading } = useAuth();
+  const { session, profile, profileError, loading, deleteAccount } = useAuth();
 
   // Brief loading state while Supabase checks for a persisted session
   if (loading) {
     return (
       <View style={styles.loadingRoot}>
-        <Text style={styles.loadingWordmark}>ATHLINK</Text>
+        <Text style={styles.loadingWordmark}>Players Lounge</Text>
       </View>
     );
   }
@@ -264,7 +265,7 @@ export default function RootNavigator() {
   if (!profile) {
     return (
       <View style={styles.loadingRoot}>
-        <Text style={styles.loadingWordmark}>ATHLINK</Text>
+        <Text style={styles.loadingWordmark}>Players Lounge</Text>
         <Text style={styles.loadingHint}>{t('account.cantLoadProfile')}</Text>
         {profileError ? <Text style={styles.errorCode}>{profileError}</Text> : null}
         <TouchableOpacity
@@ -285,7 +286,7 @@ export default function RootNavigator() {
   if (profile.removed_at) {
     return (
       <View style={styles.loadingRoot}>
-        <Text style={styles.loadingWordmark}>ATHLINK</Text>
+        <Text style={styles.loadingWordmark}>Players Lounge</Text>
         <Text style={styles.removedTitle}>{t('account.removedTitle')}</Text>
         <Text style={styles.removedBody}>
           {profile.club_name
@@ -294,6 +295,9 @@ export default function RootNavigator() {
         </Text>
         <TouchableOpacity onPress={() => supabase.auth.signOut()} style={styles.signOutBtn}>
           <Text style={styles.signOutText}>{t('common.signOut')}</Text>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => confirmDeleteAccount(t, deleteAccount)} style={styles.deleteBtn}>
+          <Text style={styles.signOutText}>{t('account.delete')}</Text>
         </TouchableOpacity>
       </View>
     );
@@ -311,7 +315,7 @@ const styles = StyleSheet.create({
   },
   loadingWordmark: {
     fontSize: 32, fontWeight: '800',
-    color: 'rgba(255,255,255,0.9)', letterSpacing: 6,
+    color: 'rgba(255,255,255,0.9)', letterSpacing: -0.6,
   },
   loadingHint: {
     fontSize: 13, color: 'rgba(255,255,255,0.3)',
@@ -329,6 +333,7 @@ const styles = StyleSheet.create({
     borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.07)',
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)',
   },
+  deleteBtn: { paddingHorizontal: 20, paddingVertical: 10 },
   signOutText: { color: 'rgba(255,255,255,0.5)', fontSize: 14 },
   errorCode: {
     fontSize: 11, color: 'rgba(255,100,100,0.6)',

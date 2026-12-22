@@ -66,7 +66,11 @@
     "createTitle": "Start a new team",
     "createSub": "You get a team code to send to everyone.",
     "createHint": "What is your team called? You can share the code once you are in.",
-    "joinNamed": "Join {{team}}"
+    "joinNamed": "Join {{team}}",
+    "legalPrefix": "By signing up you accept the",
+    "legalTerms": "terms",
+    "legalAnd": "and the",
+    "legalPrivacy": "privacy policy"
   },
   "language": {
     "label": "Language",
@@ -304,7 +308,15 @@
     "signOutBody": "You will need your email and password to get back in.",
     "invite": "Invite teammates",
     "inviteMessage": "Join {{team}} on Players Lounge. Team code: {{code}}",
-    "inviteMessageLink": "Join {{team}} on Players Lounge.\n\n1. Get the app: {{link}}\n2. Sign up with team code {{code}}"
+    "inviteMessageLink": "Join {{team}} on Players Lounge.\n\n1. Get the app: {{link}}\n2. Sign up with team code {{code}}",
+    "delete": "Delete account",
+    "deleteTitle": "Delete your account?",
+    "deleteBody": "Your login, messages, photos and polls are deleted for good. Fines and payments stay in the team's fine box without your name. This can't be undone.",
+    "deleteFailed": "Your account wasn't deleted",
+    "deleteFailedBody": "Check your connection and try again.",
+    "blocked": "Blocked teammates",
+    "unblock": "Unblock {{name}}",
+    "privacy": "Privacy and terms"
   },
   "pay": {
     "title": "Pay a fine",
@@ -397,7 +409,9 @@
     "endPassedBody": "The end time has already passed. Choose a time at least a few minutes from now.",
     "vote": "Vote",
     "changeVote": "Change",
-    "you": "you"
+    "you": "you",
+    "reportTitle": "Report this poll?",
+    "reportBody": "The team admin and Players Lounge will look at it. You won't see it any more."
   },
   "activities": {
     "title": "Activities"
@@ -419,7 +433,14 @@
     "takePhoto": "Take photo",
     "cameraOffTitle": "Camera is off for Players Lounge",
     "cameraOffBody": "Turn it on in Settings to take photos for the chat.",
-    "openSettings": "Open Settings"
+    "openSettings": "Open Settings",
+    "report": "Report",
+    "reportedTitle": "Reported",
+    "reportedBody": "The team admin and Players Lounge will look at it. You won't see the message any more.",
+    "block": "Block",
+    "blockName": "Block {{name}}",
+    "blockTitle": "Block {{name}}?",
+    "blockBody": "You won't see their messages or polls. They aren't told, and they stay on the team."
   },
   "fineForm": {
     "newTitle": "New fine",
