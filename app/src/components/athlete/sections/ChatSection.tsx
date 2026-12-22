@@ -11,7 +11,8 @@
  *   share one name label (above) and one time (below). A day label sits
  *   wherever the day changes.
  * - Yours are the near-white fill on the right; everyone else's are the raised
- *   card grey on the left. No colour per person — the name says who.
+ *   card grey on the left, with the sender's initials in a disc beside the last
+ *   bubble of a group. No colour per person — the name says who.
  * - Long-press a bubble: Copy; Report and Block on someone else's; Remove on
  *   your own (anyone's for the team admin).
  * - The composer rides the keyboard on the UI thread
@@ -35,6 +36,7 @@ import { time as clock, weekdayDayMonth } from '../../../utils/format';
 import type { Chat, ChatMessage } from '../useChat';
 import { usePhotoUrl } from '../chatImages';
 import PhotoViewer, { type ViewerPhoto } from '../PhotoViewer';
+import { getInitials } from '../../../utils/initials';
 import { SURFACE, TEXT, RADIUS } from '../../../utils/tokens';
 import { DISPLAY_FONT, UI_FONT, UI_FONT_REGULAR } from '../../../utils/type';
 
@@ -45,6 +47,9 @@ const GROUP_MS = 5 * 60 * 1000;
 const PHOTO_W = 232;
 const PHOTO_MIN_H = 140;
 const PHOTO_MAX_H = 310;
+/** The sender's disc, and the column it takes left of everyone else's bubbles. */
+const AVATAR = 30;
+const GUTTER = AVATAR + 8;
 
 export default function ChatSection({ chat }: { chat: Chat }) {
   const { t } = useTranslation();
@@ -180,6 +185,7 @@ export default function ChatSection({ chat }: { chat: Chat }) {
                 m={item}
                 mine={mine}
                 name={!mine && startsGroup ? chat.members.get(item.senderId)?.short ?? '—' : null}
+                initials={!mine && endsGroup ? getInitials(chat.members.get(item.senderId)?.name ?? '') || '?' : null}
                 showTime={endsGroup}
                 day={newDay ? dayLabel(item.createdAt, t) : null}
                 t={t}
@@ -220,17 +226,26 @@ export default function ChatSection({ chat }: { chat: Chat }) {
   );
 }
 
-function Bubble({ m, mine, name, showTime, day, t, onLongPress, onRetry, onOpenPhoto }: {
-  m: ChatMessage; mine: boolean; name: string | null; showTime: boolean; day: string | null;
+function Bubble({ m, mine, name, initials, showTime, day, t, onLongPress, onRetry, onOpenPhoto }: {
+  m: ChatMessage; mine: boolean; name: string | null;
+  /** Set on the last message of someone else's group: that is where the disc sits. */
+  initials: string | null; showTime: boolean; day: string | null;
   t: TFunction; onLongPress: (m: ChatMessage) => void; onRetry: (clientId: string) => void;
   onOpenPhoto: (p: ViewerPhoto) => void;
 }) {
+  const hasText = !!m.body || m.deleted;
+  const avatar = initials ? (
+    <View style={styles.avatar}>
+      <Text allowFontScaling={false} style={styles.avatarText}>{initials}</Text>
+    </View>
+  ) : null;
   return (
     <Animated.View entering={m.status === 'sending' ? FadeIn.duration(160) : undefined}>
       {day ? <Text style={styles.day}>{day}</Text> : null}
       {name ? <Text style={styles.name}>{name}</Text> : null}
       {m.image && !m.deleted ? (
-        <View style={[styles.row, mine && styles.rowMine]}>
+        <View style={[styles.row, mine ? styles.rowMine : styles.rowTheirs]}>
+          {hasText ? null : avatar}
           <PhotoTile
             m={m}
             onLongPress={() => onLongPress(m)}
@@ -239,8 +254,9 @@ function Bubble({ m, mine, name, showTime, day, t, onLongPress, onRetry, onOpenP
           />
         </View>
       ) : null}
-      {m.body || m.deleted ? (
-      <View style={[styles.row, mine && styles.rowMine]}>
+      {hasText ? (
+      <View style={[styles.row, mine ? styles.rowMine : styles.rowTheirs]}>
+        {avatar}
         <PressableScale
           style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs, m.deleted && styles.bubbleGone]}
           scaleTo={0.98}
@@ -332,17 +348,26 @@ const styles = StyleSheet.create({
   },
 
   day: { fontFamily: UI_FONT, fontSize: 12, color: TEXT.tertiary, textAlign: 'center', marginTop: 18, marginBottom: 8 },
-  name: { fontFamily: UI_FONT, fontSize: 12, color: TEXT.tertiary, marginLeft: 14, marginTop: 10, marginBottom: 3 },
+  name: { fontFamily: UI_FONT, fontSize: 12, color: TEXT.tertiary, marginLeft: GUTTER + 14, marginTop: 10, marginBottom: 3 },
   row: { flexDirection: 'row', justifyContent: 'flex-start', marginVertical: 1.5 },
   rowMine: { justifyContent: 'flex-end' },
+  rowTheirs: { paddingLeft: GUTTER },
+  // In the gutter, level with the bottom of the bubble.
+  avatar: {
+    position: 'absolute', left: 0, bottom: 0,
+    width: AVATAR, height: AVATAR, borderRadius: RADIUS.pill,
+    backgroundColor: SURFACE.active, alignItems: 'center', justifyContent: 'center',
+  },
+  avatarText: { fontFamily: UI_FONT, fontSize: 11, color: TEXT.secondary },
   bubble: { maxWidth: '78%', borderRadius: 20, paddingHorizontal: 14, paddingVertical: 9 },
   bubbleMine: { backgroundColor: TEXT.primary },
-  bubbleTheirs: { backgroundColor: SURFACE.raised },
+  // Wider in its narrower row, so it ends where it did before the discs.
+  bubbleTheirs: { backgroundColor: SURFACE.raised, maxWidth: '87%' },
   bubbleGone: { backgroundColor: SURFACE.recessed },
   body: { fontFamily: UI_FONT_REGULAR, fontSize: 16, lineHeight: 21, color: TEXT.primary },
   bodyMine: { color: SURFACE.base },
   bodyGone: { color: TEXT.tertiary, fontStyle: 'italic' },
-  meta: { fontFamily: UI_FONT_REGULAR, fontSize: 11, color: TEXT.faint, marginLeft: 14, marginTop: 2, marginBottom: 4 },
+  meta: { fontFamily: UI_FONT_REGULAR, fontSize: 11, color: TEXT.faint, marginLeft: GUTTER + 14, marginTop: 2, marginBottom: 4 },
   metaMine: { textAlign: 'right', marginRight: 6 },
 
   photo: { borderRadius: 18, overflow: 'hidden', backgroundColor: SURFACE.raised },

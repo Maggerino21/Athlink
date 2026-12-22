@@ -184,6 +184,8 @@
   },
   "home": {
     "noMatch": "Kein Spiel angesetzt",
+    "matchVs": "Spiel gegen {{opponent}}",
+    "matchVsAway": "Auswärtsspiel gegen {{opponent}}",
     "nothingPlanned": "Nichts geplant",
     "sectionToday": "Heute",
     "events": "PROGRAMM",

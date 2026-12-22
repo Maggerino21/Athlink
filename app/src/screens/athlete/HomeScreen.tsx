@@ -65,6 +65,7 @@ import { useChat } from '../../components/athlete/useChat';
 import GlassLab from '../dev/GlassLab';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SURFACE_BASE } from '../../utils/theme';
+import { getInitials } from '../../utils/initials';
 
 /**
  * SF Symbols rather than Ionicons — the native tab bar renders these itself, at
@@ -77,18 +78,12 @@ import { SURFACE_BASE } from '../../utils/theme';
  * VoiceOver.
  */
 const SECTIONS = [
-  { id: 'this-week', label: 'Home',     sf: 'house',     sfOn: 'house.fill',    Component: HomeSection     },
+  { id: 'this-week', label: 'Home',     sf: 'house',     sfOn: 'house.fill',    Component: null },
   { id: 'schedule',  label: 'Schedule', sf: 'rectangle.grid.1x2', sfOn: 'rectangle.grid.1x2.fill', Component: ScheduleSection },
   { id: 'chat',      label: 'Team chat', sf: 'bubble.left.and.bubble.right', sfOn: 'bubble.left.and.bubble.right.fill', Component: null },
   { id: 'activities', label: 'Activities', sf: 'dice',   sfOn: 'dice.fill',   Component: ActivitiesSection },
   { id: 'fines',     label: 'Fines',    sf: 'banknote',  sfOn: 'banknote.fill', Component: FinesSection    },
 ] as const;
-
-function getInitials(name: string) {
-  const parts = name.trim().split(' ').filter(Boolean);
-  if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-  return name.slice(0, 2).toUpperCase();
-}
 
 function getGreeting() {
   const h = new Date().getHours();
@@ -168,6 +163,12 @@ export default function HomeScreen() {
     return () => cancelIdleCallback(handle);
   }, []);
 
+  /** Go to a tab from code: a notification, or a box on Home. */
+  const openTab = useCallback((key: typeof SECTIONS[number]['id']) => {
+    setActiveKey(key);
+    setVisited(prev => (prev.has(key) ? prev : new Set(prev).add(key)));
+  }, []);
+
   // A tapped notification opens the tab it is about (`data.screen`, set by the
   // push triggers in supabase/migrations/…_push.sql). `useLastNotificationResponse`
   // also covers the tap that launched the app from cold.
@@ -176,11 +177,8 @@ export default function HomeScreen() {
     const screen = lastResponse?.notification.request.content.data?.screen;
     const key = screen === 'fines' ? 'fines' : screen === 'activities' ? 'activities'
       : screen === 'chat' ? 'chat' : null;
-    if (key && SECTIONS.some(s => s.id === key)) {
-      setActiveKey(key);
-      setVisited(prev => (prev.has(key) ? prev : new Set(prev).add(key)));
-    }
-  }, [lastResponse]);
+    if (key) openTab(key);
+  }, [lastResponse, openTab]);
 
   const onTabSelected = useCallback((key: string, nextProvenance: number) => {
     setActiveKey(key);
@@ -327,6 +325,7 @@ export default function HomeScreen() {
                 backdrop={<HomeBackdrop />}
               >
                 {!visited.has(id) ? null
+                  : id === 'this-week' ? <HomeSection isActive={activeKey === id} onOpenFines={() => openTab('fines')} />
                   : Component ? <Component isActive={activeKey === id} />
                   : <ChatSection chat={chat} />}
               </AthleteFrame>

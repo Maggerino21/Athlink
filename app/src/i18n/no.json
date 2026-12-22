@@ -184,6 +184,8 @@
   },
   "home": {
     "noMatch": "Ingen kamp satt opp",
+    "matchVs": "Kamp mot {{opponent}}",
+    "matchVsAway": "Bortekamp mot {{opponent}}",
     "nothingPlanned": "Ingenting planlagt",
     "sectionToday": "I dag",
     "events": "PROGRAM",

@@ -75,6 +75,8 @@ const STRIP_STEP = 104;
  */
 const CARD_FULL_H = 180;        // measured natural 178.67 → set exactly, never clips
 const CARD_SLIM_H = 56;
+/** The + on a day card. */
+const ADD_SIZE = 44;
 const EVENT_CARD_BODY_H = 98;   // measured natural 97.33
 const EVENT_CARD_H = EVENT_CARD_BODY_H + 8;   // + its marginBottom
 const REVEAL_PAD = 10;          // reveal paddingBottom
@@ -1105,7 +1107,7 @@ const DayCard = React.memo(function DayCard({
             {/* One dot per KIND of thing, not per event — keyed by colour, since
                 a task and feedback share one and two identical dots would read
                 as two different kinds. */}
-            <View style={styles.dotRow}>
+            <View style={[styles.dotRow, !isPast && styles.dotRowBesideAdd]}>
               {[...new Set(day.events.map(e => itemAccent(e).edge))].slice(0, 4).map(edge => (
                 <View key={edge} style={[styles.bigDot, { backgroundColor: edge }]} />
               ))}
@@ -1130,7 +1132,7 @@ const DayCard = React.memo(function DayCard({
 // ── AddMatch ───────────────────────────────────────────────────────────────────
 
 /**
- * The + in a day card's corner: a new match, kick-off already on this day.
+ * The + on a day card's right side, level with the date: a new match, kick-off already on this day.
  * Its own component so each card takes the navigator from context rather than
  * a prop threaded through every month page.
  */
@@ -1145,7 +1147,7 @@ function AddMatch({ ymd }: { ymd: string }) {
       hitSlop={10}
       accessibilityLabel={t('matchForm.newTitle')}
     >
-      <Ionicons name="add" size={20} color={TEXT.tertiary} />
+      <Ionicons name="add" size={28} color={TEXT.secondary} />
     </TouchableOpacity>
   );
 }
@@ -1353,10 +1355,13 @@ const styles = StyleSheet.create({
 
   // ── What is on, as a hint
   dotRow: { flexDirection: 'row', alignItems: 'center', gap: 9, flexShrink: 0 },
-  // Top-right corner, clear of the dots (centred on the right edge).
+  // Room for the + on the days that have one.
+  dotRowBesideAdd: { marginRight: ADD_SIZE + 4 },
+  // Centred on the date, not on the card: an open day grows downwards and the
+  // + must stay where it was.
   addMatch: {
-    position: 'absolute', top: 12, right: 12,
-    width: 32, height: 32, borderRadius: RADIUS.pill,
+    position: 'absolute', top: (CARD_FULL_H - ADD_SIZE) / 2, right: 16,
+    width: ADD_SIZE, height: ADD_SIZE, borderRadius: RADIUS.pill,
     alignItems: 'center', justifyContent: 'center',
     // Recessed, so it reads on both an ordinary card and today's lighter one.
     backgroundColor: SURFACE.recessed,

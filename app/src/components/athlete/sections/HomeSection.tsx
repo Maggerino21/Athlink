@@ -97,7 +97,7 @@ function fromCache(userId: string | undefined): HomeCache | undefined {
   };
 }
 
-export default function HomeSection({ isActive }: { isActive?: boolean }) {
+export default function HomeSection({ isActive, onOpenFines }: { isActive?: boolean; onOpenFines: () => void }) {
   const { t } = useTranslation();
   const { profile } = useAuth();
   const insets = useSafeAreaInsets();
@@ -194,7 +194,12 @@ export default function HomeSection({ isActive }: { isActive?: boolean }) {
 
   /** What is still to come today, matches and events together, in order. */
   const todayList = [
-    ...matches.map(m => ({ id: m.id, title: matchTitle(m, t), iso: m.match_date })),
+    // Away takes Schedule's shorter wording here: the box is narrow, and the
+    // opponent is the part that must not be cut off.
+    ...matches.map(m => ({
+      id: m.id, iso: m.match_date,
+      title: m.is_home === false ? t('schedule.awayVs', { opponent: m.opponent }) : matchTitle(m, t),
+    })),
     ...events.map(e => ({ id: e.id, title: e.title, iso: e.event_date })),
   ]
     .filter(x => calendarDaysUntil(x.iso) === 0)
@@ -270,6 +275,7 @@ export default function HomeSection({ isActive }: { isActive?: boolean }) {
                 figure={fineBox.loaded ? String(fineBox.owed) : '—'}
                 unit={fineBox.loaded ? t('common.kr') : undefined}
                 size={30}
+                onPress={onOpenFines}
               />
             </View>
           </View>
@@ -381,9 +387,9 @@ function startTime(iso: string): string | null {
   return allDay(iso) ? null : localTime(iso);
 }
 
-/** Named as Schedule names it: "vs Brann", "Away vs Brann". */
+/** Says it is a match: on Home there is no match card around the name to do that. */
 function matchTitle(m: NextMatch, t: TFunction): string {
-  return t(m.is_home === false ? 'schedule.awayVs' : 'schedule.homeVs', { opponent: m.opponent });
+  return t(m.is_home === false ? 'home.matchVsAway' : 'home.matchVs', { opponent: m.opponent });
 }
 
 // ── Styles ─────────────────────────────────────────────────────────────────

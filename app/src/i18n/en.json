@@ -184,6 +184,8 @@
   },
   "home": {
     "noMatch": "No match scheduled",
+    "matchVs": "Match vs {{opponent}}",
+    "matchVsAway": "Away match vs {{opponent}}",
     "nothingPlanned": "Nothing planned",
     "sectionToday": "Today",
     "events": "EVENTS",
