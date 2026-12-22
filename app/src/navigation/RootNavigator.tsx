@@ -12,6 +12,7 @@ import BriefingScreen from '../screens/athlete/BriefingScreen';
 import GiveFineScreen from '../screens/athlete/GiveFineScreen';
 import FineFormScreen from '../screens/athlete/FineFormScreen';
 import MatchFormScreen from '../screens/athlete/MatchFormScreen';
+import TeamRolesScreen from '../screens/athlete/TeamRolesScreen';
 import ToDoScreen from '../screens/athlete/ToDoScreen';
 import PayFineScreen from '../screens/athlete/PayFineScreen';
 import WheelsScreen from '../screens/athlete/WheelsScreen';
@@ -52,6 +53,8 @@ export type AthleteStackParamList = {
    * change one (`id`). `fromSheet`: opened over its event sheet, which closes with it.
    */
   MatchForm: { id?: string; date?: string; fromSheet?: boolean } | undefined;
+  /** The team admin makes others admin and picks the botsjef. From the avatar menu. */
+  TeamRoles: undefined;
   /** Everything you still owe. Reads the fine box itself — no params. */
   PayFine: undefined;
   /** The team's polls: vote, see results. Opened from Home. */
@@ -179,6 +182,11 @@ function AthleteNavigator() {
         <AthleteStack.Screen
           name="MatchForm"
           component={MatchFormScreen}
+          options={{ presentation: 'modal', contentStyle: { backgroundColor: SURFACE.base } }}
+        />
+        <AthleteStack.Screen
+          name="TeamRoles"
+          component={TeamRolesScreen}
           options={{ presentation: 'modal', contentStyle: { backgroundColor: SURFACE.base } }}
         />
         <AthleteStack.Screen

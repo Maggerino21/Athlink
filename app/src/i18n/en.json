@@ -228,7 +228,7 @@
     "noFines": "No fines yet. Enjoy it while it lasts.",
     "giveFine": "Give a fine",
     "noManagerTitle": "No botsjef yet",
-    "noManagerBody": "Your staff choose who runs the fine box.",
+    "noManagerBody": "The team admin chooses who runs the fine box.",
     "now": "now",
     "goal": "Goal",
     "payNow": "Pay now",
@@ -478,5 +478,26 @@
     "failed": "Couldn't save the match",
     "gone": "This match no longer exists.",
     "providerNote": "Opponent, kick-off and home/away come from the fixture list and update by themselves."
+  },
+  "roles": {
+    "menu": "Team roles",
+    "title": "Team roles",
+    "hint": "Tap a player to change their role.",
+    "admin": "Admin",
+    "botsjef": "Botsjef",
+    "makeBotsjef": "Make botsjef",
+    "makeAdmin": "Make admin",
+    "removeAdmin": "Remove as admin",
+    "adminCan": "An admin can remove messages and polls, and choose who has which role.",
+    "lastAdmin": "The team needs at least one admin. Make someone else admin first.",
+    "botsjefTitle": "Make {{name}} botsjef?",
+    "botsjefMeTitle": "Become botsjef?",
+    "botsjefBody": "The new botsjef takes over the fine box. Fines and payments stay as they are. The Vipps number has to be added again.",
+    "stopTitle": "Stop being admin?",
+    "stopBody": "Another admin has to make you admin if you want it back.",
+    "alone": "You're the only one here so far. Invite your teammates first.",
+    "failed": "The role wasn't changed",
+    "failedBody": "Check your connection and try again.",
+    "loadFailed": "Couldn't load the team. Close and try again."
   }
 }

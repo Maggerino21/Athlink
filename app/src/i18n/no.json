@@ -228,7 +228,7 @@
     "noFines": "Ingen bøter enda. Nyt det mens det varer.",
     "giveFine": "Gi en bot",
     "noManagerTitle": "Ingen botsjef enda",
-    "noManagerBody": "Trenerne velger hvem som styrer botkassa.",
+    "noManagerBody": "Lagets admin velger hvem som styrer botkassa.",
     "now": "nå",
     "goal": "Mål",
     "payNow": "Betal nå",
@@ -478,5 +478,26 @@
     "failed": "Fikk ikke lagret kampen",
     "gone": "Denne kampen finnes ikke lenger.",
     "providerNote": "Motstander, avspark og hjemme/borte kommer fra terminlista og oppdateres av seg selv."
+  },
+  "roles": {
+    "menu": "Roller på laget",
+    "title": "Roller på laget",
+    "hint": "Trykk på en spiller for å endre rolle.",
+    "admin": "Admin",
+    "botsjef": "Botsjef",
+    "makeBotsjef": "Gjør til botsjef",
+    "makeAdmin": "Gjør til admin",
+    "removeAdmin": "Fjern som admin",
+    "adminCan": "En admin kan fjerne meldinger og avstemninger, og velge hvem som har hvilken rolle.",
+    "lastAdmin": "Laget må ha minst én admin. Gjør noen andre til admin først.",
+    "botsjefTitle": "Gjøre {{name}} til botsjef?",
+    "botsjefMeTitle": "Bli botsjef?",
+    "botsjefBody": "Den nye botsjefen tar over botkassa. Bøter og betalinger blir stående. Vipps-nummeret må legges inn på nytt.",
+    "stopTitle": "Slutte som admin?",
+    "stopBody": "En annen admin må gjøre deg til admin hvis du vil ha det tilbake.",
+    "alone": "Du er den eneste her foreløpig. Inviter lagkameratene dine først.",
+    "failed": "Rollen ble ikke endret",
+    "failedBody": "Sjekk nettet og prøv igjen.",
+    "loadFailed": "Fikk ikke lastet laget. Lukk og prøv igjen."
   }
 }

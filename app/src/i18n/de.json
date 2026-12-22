@@ -228,7 +228,7 @@
     "noFines": "Noch keine Strafen. Genieß es, solange es hält.",
     "giveFine": "Strafe verteilen",
     "noManagerTitle": "Noch kein Kassenwart",
-    "noManagerBody": "Das Trainerteam bestimmt, wer die Kasse führt.",
+    "noManagerBody": "Der Team-Admin bestimmt, wer die Kasse führt.",
     "now": "jetzt",
     "goal": "Ziel",
     "payNow": "Zahlen",
@@ -478,5 +478,26 @@
     "failed": "Spiel konnte nicht gespeichert werden",
     "gone": "Dieses Spiel gibt es nicht mehr.",
     "providerNote": "Gegner, Anstoß und Heim/Auswärts kommen aus dem Spielplan und aktualisieren sich selbst."
+  },
+  "roles": {
+    "menu": "Rollen im Team",
+    "title": "Rollen im Team",
+    "hint": "Tippe auf einen Spieler, um die Rolle zu ändern.",
+    "admin": "Admin",
+    "botsjef": "Kassenwart",
+    "makeBotsjef": "Zum Kassenwart machen",
+    "makeAdmin": "Zum Admin machen",
+    "removeAdmin": "Als Admin entfernen",
+    "adminCan": "Ein Admin kann Nachrichten und Umfragen entfernen und bestimmen, wer welche Rolle hat.",
+    "lastAdmin": "Das Team braucht mindestens einen Admin. Mach zuerst jemand anderen zum Admin.",
+    "botsjefTitle": "{{name}} zum Kassenwart machen?",
+    "botsjefMeTitle": "Kassenwart werden?",
+    "botsjefBody": "Der neue Kassenwart übernimmt die Kasse. Strafen und Zahlungen bleiben, wie sie sind. Die Vipps-Nummer muss neu eingetragen werden.",
+    "stopTitle": "Nicht mehr Admin sein?",
+    "stopBody": "Wenn du es zurückhaben willst, muss dich ein anderer Admin dazu machen.",
+    "alone": "Du bist bisher allein hier. Lade zuerst deine Mitspieler ein.",
+    "failed": "Die Rolle wurde nicht geändert",
+    "failedBody": "Prüfe deine Verbindung und versuch es noch einmal.",
+    "loadFailed": "Das Team konnte nicht geladen werden. Schließ die Seite und versuch es noch einmal."
   }
 }

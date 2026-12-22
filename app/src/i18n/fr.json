@@ -228,7 +228,7 @@
     "noFines": "Aucune amende pour l'instant. Profites-en.",
     "giveFine": "Mettre une amende",
     "noManagerTitle": "Pas encore de responsable",
-    "noManagerBody": "Le staff choisit qui s'occupe de la caisse.",
+    "noManagerBody": "L'admin de l'équipe choisit qui s'occupe de la caisse.",
     "now": "maintenant",
     "goal": "Objectif",
     "payNow": "Payer",
@@ -478,5 +478,26 @@
     "failed": "Impossible d'enregistrer le match",
     "gone": "Ce match n'existe plus.",
     "providerNote": "L'adversaire, le coup d'envoi et domicile/extérieur viennent du calendrier officiel et se mettent à jour seuls."
+  },
+  "roles": {
+    "menu": "Rôles dans l'équipe",
+    "title": "Rôles dans l'équipe",
+    "hint": "Touche un joueur pour changer son rôle.",
+    "admin": "Admin",
+    "botsjef": "Responsable de la caisse",
+    "makeBotsjef": "Nommer responsable de la caisse",
+    "makeAdmin": "Nommer admin",
+    "removeAdmin": "Retirer comme admin",
+    "adminCan": "Un admin peut supprimer des messages et des votes, et choisir qui a quel rôle.",
+    "lastAdmin": "L'équipe a besoin d'au moins un admin. Nomme d'abord quelqu'un d'autre.",
+    "botsjefTitle": "Nommer {{name}} responsable de la caisse ?",
+    "botsjefMeTitle": "Devenir responsable de la caisse ?",
+    "botsjefBody": "Le nouveau responsable reprend la caisse. Les amendes et les paiements restent tels quels. Le numéro Vipps doit être ajouté à nouveau.",
+    "stopTitle": "Ne plus être admin ?",
+    "stopBody": "Un autre admin devra te nommer si tu veux le redevenir.",
+    "alone": "Tu es seul ici pour l'instant. Invite d'abord tes coéquipiers.",
+    "failed": "Le rôle n'a pas été changé",
+    "failedBody": "Vérifie ta connexion et réessaie.",
+    "loadFailed": "Impossible de charger l'équipe. Ferme et réessaie."
   }
 }

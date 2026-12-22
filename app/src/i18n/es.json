@@ -228,7 +228,7 @@
     "noFines": "Todavía no hay multas. Disfrútalo mientras dure.",
     "giveFine": "Poner una multa",
     "noManagerTitle": "Todavía no hay encargado",
-    "noManagerBody": "El cuerpo técnico elige quién lleva el bote.",
+    "noManagerBody": "El admin del equipo elige quién lleva el bote.",
     "now": "ahora",
     "goal": "Objetivo",
     "payNow": "Pagar",
@@ -478,5 +478,26 @@
     "failed": "No se pudo guardar el partido",
     "gone": "Este partido ya no existe.",
     "providerNote": "El rival, el inicio y local/visitante vienen del calendario oficial y se actualizan solos."
+  },
+  "roles": {
+    "menu": "Roles del equipo",
+    "title": "Roles del equipo",
+    "hint": "Toca a un jugador para cambiar su rol.",
+    "admin": "Admin",
+    "botsjef": "Encargado del bote",
+    "makeBotsjef": "Hacer encargado del bote",
+    "makeAdmin": "Hacer admin",
+    "removeAdmin": "Quitar como admin",
+    "adminCan": "Un admin puede quitar mensajes y votaciones, y elegir quién tiene cada rol.",
+    "lastAdmin": "El equipo necesita al menos un admin. Haz admin a otra persona primero.",
+    "botsjefTitle": "¿Hacer a {{name}} encargado del bote?",
+    "botsjefMeTitle": "¿Ser el encargado del bote?",
+    "botsjefBody": "El nuevo encargado se hace cargo del bote. Las multas y los pagos se quedan como están. Hay que volver a añadir el número de Vipps.",
+    "stopTitle": "¿Dejar de ser admin?",
+    "stopBody": "Si quieres volver a serlo, otro admin tendrá que hacerte admin.",
+    "alone": "De momento solo estás tú. Invita primero a tus compañeros.",
+    "failed": "No se cambió el rol",
+    "failedBody": "Comprueba tu conexión e inténtalo de nuevo.",
+    "loadFailed": "No se pudo cargar el equipo. Cierra e inténtalo de nuevo."
   }
 }

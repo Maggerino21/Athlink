@@ -44,7 +44,8 @@ import { LANGUAGES } from '../../i18n/languages';
 import { StatusBar } from 'expo-status-bar';
 import { Tabs, type TabSelectedEvent } from 'react-native-screens';
 import type { NativeSyntheticEvent } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import * as Notifications from 'expo-notifications';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
@@ -66,6 +67,7 @@ import GlassLab from '../dev/GlassLab';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SURFACE_BASE } from '../../utils/theme';
 import { getInitials } from '../../utils/initials';
+import type { AthleteStackParamList } from '../../navigation/RootNavigator';
 
 /**
  * SF Symbols rather than Ionicons — the native tab bar renders these itself, at
@@ -99,6 +101,7 @@ function formatDate() {
 export default function HomeScreen() {
   const { t } = useTranslation();
   const { profile, signOut, deleteAccount, refreshProfile } = useAuth();
+  const navigation = useNavigation<NativeStackNavigationProp<AthleteStackParamList>>();
   const [activeKey, setActiveKey] = useState<string>(SECTIONS[0].id);
   /**
    * Optimistic-concurrency token for the native tab selection, new in
@@ -150,7 +153,9 @@ export default function HomeScreen() {
     }
   }, [profile]);
 
-  useFocusEffect(useCallback(() => { loadHeaderData(); }, [loadHeaderData]));
+  // Names and who is admin too: Team roles, opened from here, can change both.
+  const { reloadMembers } = chat;
+  useFocusEffect(useCallback(() => { loadHeaderData(); reloadMembers(); }, [loadHeaderData, reloadMembers]));
 
   // Once the first paint is done, quietly mount the rest so switching tabs
   // never pays a mount cost in front of the user. `requestIdleCallback`, since
@@ -250,6 +255,7 @@ export default function HomeScreen() {
     haptics.selection();
     const items: { label: string; run: () => void }[] = [
       { label: t('account.invite'), run: inviteTeammates },
+      ...(chat.canModerate ? [{ label: t('roles.menu'), run: () => navigation.navigate('TeamRoles') }] : []),
       { label: t('language.label'), run: pickLanguage },
       ...(chat.blocked.size > 0 ? [{ label: t('account.blocked'), run: showBlocked }] : []),
       ...(PRIVACY_URL ? [{ label: t('account.privacy'), run: () => { Linking.openURL(PRIVACY_URL); } }] : []),
@@ -265,7 +271,7 @@ export default function HomeScreen() {
       },
       i => items[i]?.run(),
     );
-  }, [chat.blocked, confirmSignOut, deleteAccount, inviteTeammates, pickLanguage, profile?.club_name, showBlocked, t]);
+  }, [chat.blocked, chat.canModerate, confirmSignOut, deleteAccount, inviteTeammates, navigation, pickLanguage, profile?.club_name, showBlocked, t]);
 
   const name     = profile?.full_name ?? '';
   const initials = name ? getInitials(name) : '?';

@@ -184,6 +184,11 @@ not role values** — `is_club_manager` is the precedent, and the fine manager i
 would mean editing every one of them. The Lounge's team admin (captain) should follow the
 same pattern — and may well be a player, so admin must not imply staff.
 
+**Team roles** (`TeamRolesScreen`, avatar menu, admins only): the team admin makes others admin
+(`set_team_admin`, never the last one off) and picks the botsjef (`set_fine_manager`, which
+clears the Vipps number, since it was the old botsjef's phone). Players are checked with
+`is_team_admin()`; `user_is_club_manager()` answers for staff only.
+
 > **Never take `role` from `raw_user_meta_data`.** That field comes from the client-supplied
 > `options.data` of `supabase.auth.signUp()`, and the anon key ships in the client bundle —
 > so a client can set it to anything. Before this was fixed, anyone holding a club's invite

@@ -209,7 +209,7 @@ export function useChat(isActive: boolean) {
     })();
 
     const sub = AppState.addEventListener('change', s => {
-      if (s === 'active') { loadLatest(); loadUnread(); }
+      if (s === 'active') { loadLatest(); loadUnread(); loadMembers(); }
     });
     return () => {
       cancelled = true;
@@ -333,7 +333,7 @@ export function useChat(isActive: boolean) {
     [messages, blocked, reported],
   );
 
-  return { messages: visible, blocked, report, setBlocked, members, loaded, hasOlder, unread, muted, setMuted, canModerate, send, sendPhoto, retry, remove, loadOlder, me };
+  return { messages: visible, blocked, report, setBlocked, members, loaded, hasOlder, unread, muted, setMuted, canModerate, reloadMembers: loadMembers, send, sendPhoto, retry, remove, loadOlder, me };
 }
 
 export type Chat = ReturnType<typeof useChat>;
