@@ -181,7 +181,7 @@ export default function HomeScreen() {
   useEffect(() => {
     const screen = lastResponse?.notification.request.content.data?.screen;
     const key = screen === 'fines' ? 'fines' : screen === 'activities' ? 'activities'
-      : screen === 'chat' ? 'chat' : null;
+      : screen === 'chat' ? 'chat' : screen === 'schedule' ? 'schedule' : null;
     if (key) openTab(key);
   }, [lastResponse, openTab]);
 

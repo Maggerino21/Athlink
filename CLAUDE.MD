@@ -283,6 +283,14 @@ calendar days**, not `ceil(ms / 86400000)`.
 reactions and rules goes through SECURITY DEFINER functions. Keep this pattern for chat,
 votes and fines.
 
+### Notifications
+
+Sent from the database through `push_to()` (never from the client): chat message, fine, payment
+claimed / answered, new poll, report, new role, **match added** (`push_on_match`, by hand only,
+never the fixture sync) and **match in 1 hour** (`push_match_reminders`, cron every 5 min, once
+per match via `matches.reminded_at`; a changed kick-off resets it). Times are Europe/Oslo.
+`data.screen` picks the tab a tap opens (`HomeScreen`).
+
 ### App Store safety (`20261222100000_app_store_safety.sql`)
 
 - **Delete account** is the `delete-account` Edge Function: photos, then
