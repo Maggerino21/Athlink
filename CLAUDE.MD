@@ -37,8 +37,7 @@ table) · the exact launch set · price and whether the fine pot can pay it · N
 only · Sportmonks at launch · moderation, retention and GDPR for minors.
 
 On the team model, Claude's recommendation (not yet decided): **one Lounge team = one
-`clubs` row** for now. Everything is keyed on `club_id` and Glimt's squad already is one
-club row. A teams level under clubs only earns its place when "the big one" needs a club
+`clubs` row** for now. Everything is keyed on `club_id`. A teams level under clubs only earns its place when "the big one" needs a club
 above several teams.
 
 ### Launch timing and scope
@@ -557,11 +556,12 @@ dev-mode Expo Go is not a fair test.
 
 ## Test accounts
 
-Dev-only data in a dev-only project.
+Demo data, but in the **same database the real app uses**. Passwords are in `app/.env`
+(`DEMO_PASSWORD`, `REVIEW_PASSWORD`), never here: the repo has been public. Same for team codes.
 
 | Email | Password | Role |
 |---|---|---|
-| `coach@test.no` | `test1234` | Staff, club "FC United" |
+| `coach@test.no` | `DEMO_PASSWORD` | Staff, club "FC United" |
 
 ### Cup team — Samurai
 
@@ -575,35 +575,8 @@ Invented players, for Apple's reviewer and for testing. Built by
 `supabase/seed/review_team.mjs`; sign in as `alex.reviewer@review.lounge.test` with
 `REVIEW_PASSWORD` from `app/.env`. **This repo is public: never commit a password.**
 
-### Demo club — Bodø/Glimt
-
-A real squad because an empty screen reads as a prototype. Seeded **through the signup
-trigger** (`club_name` / `invite_code` in `raw_user_meta_data`), so it is exactly what a
-real signup produces. **Real names: fine for private demos, not for anything public**
-without the club's and players' permission.
-
-| Email | Password | Role |
-|---|---|---|
-| `kjetil@glimt.demo` | `glimt2026` | Staff + club manager (Kjetil Knutsen) |
-| `patrick.berg@glimt.demo` | `glimt2026` | Athlete #7 — **the fine manager**, and Magne's test account |
-| `<first>.<last>@glimt.demo` | `glimt2026` | The other 23 players, e.g. `jens.petter.hauge@glimt.demo` |
-
-Names are lower-cased with `ø→o`, `æ→a`, `å→a`. Everyone is `language = 'no'`. Invite
-codes: athletes `7850AD`, staff `0F0D0C`.
-
-| | |
-|---|---|
-| Matches | 11, all `source = 'manual'`, opponents invented. Nine around Sep–Nov 2026; then **Brann (13 Dec, friendly)** and **Lazio (17 Dec)**, both home with meet time, place and notes |
-| Events | ~20 around 1–17 Oct 2026, plus 17 from **10 Dec 2026 to 5 Jan 2027**: training, strength, meetings, recovery, Juleavslutning (18 Dec), a multi-day Juleferie (19 Dec–4 Jan) and a testdag (5 Jan). One `exercise` in each batch is assigned **only to Patrick Berg** |
-| Fine box | One open season, goal 25 000 kr "Juleavslutning". 8 `manual` rules with their own `color`. 125 fines, 22 400 kr issued, 19 750 kr paid in; seven players still owe. Every figure on the Fines tab reconciles |
-| Patrick Berg | Owes **600 kr** across 3 fines. Also 2 open tasks + 1 unread feedback → "Å gjøre 3" |
-| Crest | `clubs.external_badge_url` → Wikipedia's PNG of the Glimt logo. `external_team_id` stays **null** — Glimt is not on the Sportmonks free plan |
-
-**Events run out after 5 Jan 2027** — re-seed or shift dates if a demo slips past that.
-
-```sql
-SELECT name, invite_code, primary_color FROM clubs;
-```
+The Bodø/Glimt demo team was deleted on 2026-12-22 (real names, public codes). A new full demo
+should use invented people.
 
 ## Known gaps
 
