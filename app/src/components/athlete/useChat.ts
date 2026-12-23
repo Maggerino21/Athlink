@@ -16,6 +16,14 @@
  *   a blocked person's notifications and unread count; the words are filtered
  *   here, because the live channel and the cache carry everybody's.
  *
+ * - **Reactions** are one emoji per person per message, written through
+ *   `set_message_reaction` and delivered as a `reaction` event on the same
+ *   channel. Optimistic, like sending; a failed one is put back.
+ *
+ * - **Replies** carry a copy of the message they answer, read from that row by
+ *   the server; removing the original empties the quotes here too.
+ * - **Mentions** are worked out from the text when it is sent (utils/mentions).
+ *
  * One instance lives in HomeScreen (it also feeds the tab badge) and is handed
  * to ChatSection, so the subscription survives switching tabs.
  */
@@ -25,8 +33,13 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { readCache, writeCache } from '../../utils/cache';
+import { findMentions } from '../../utils/mentions';
 import { notifyPollsChanged } from './usePolls';
 import { preparePhoto, primePhotoUrls, uploadPhoto } from './chatImages';
+
+/** Kept in step with the CHECK on message_reactions. */
+export const CHAT_REACTIONS = ['👍', '❤️', '😂', '🔥', '👏', '💀'] as const;
+export type ChatReaction = (typeof CHAT_REACTIONS)[number];
 
 export interface ChatMessage {
   id: string;            // the row id; the client_id until the server answers
@@ -39,12 +52,26 @@ export interface ChatMessage {
   /** A photo. `path` is the stored file (null until uploaded); `localUri` is
    *  the picked file on this phone, drawn while it uploads. */
   image?: { path: string | null; localUri?: string; w: number; h: number };
+  /** Who reacted with what, by profile id. Undefined when the row came over the
+   *  live channel, which does not carry them. */
+  reactions?: Record<string, ChatReaction>;
+  /** Teammates named with "@" in the text. */
+  mentions?: string[];
+  /** The message this one answers. */
+  reply?: Quoted | null;
 }
+
+export interface Quoted { id: string; senderId: string; body: string | null; photo: boolean; deleted: boolean }
+
+export const quoteOf = (m: ChatMessage): Quoted =>
+  ({ id: m.id, senderId: m.senderId, body: m.body, photo: !!m.image, deleted: m.deleted });
 
 export interface Member {
   id: string; name: string; avatarUrl: string | null;
   /** What the thread calls them: a first name, or "Former player" in full. */
   short: string;
+  /** Still in the team. */
+  active: boolean;
 }
 
 const PAGE = 50;
@@ -53,15 +80,39 @@ type Row = {
   id: string; client_id: string; sender_id: string; body: string | null;
   created_at: string; deleted_at: string | null;
   image_path?: string | null; image_w?: number | null; image_h?: number | null;
+  mentions?: string[] | null;
+  reply?: { id: string; sender_id: string; body: string | null; image_path: string | null; deleted_at: string | null } | null;
+  message_reactions?: { profile_id: string; emoji: ChatReaction }[];
 };
 
-const COLUMNS = 'id, client_id, sender_id, body, created_at, deleted_at, image_path, image_w, image_h';
+const COLUMNS = `id, client_id, sender_id, body, created_at, deleted_at, image_path, image_w, image_h, mentions,
+  reply:reply_to(id, sender_id, body, image_path, deleted_at),
+  message_reactions(profile_id, emoji)`;
 
 const fromRow = (r: Row): ChatMessage => ({
   id: r.id, clientId: r.client_id, senderId: r.sender_id, body: r.body,
   createdAt: r.created_at, deleted: !!r.deleted_at, status: 'sent',
   image: r.image_path ? { path: r.image_path, w: r.image_w ?? 1, h: r.image_h ?? 1 } : undefined,
+  mentions: r.mentions ?? [],
+  reply: r.reply ? {
+    id: r.reply.id, senderId: r.reply.sender_id, body: r.reply.body,
+    photo: !!r.reply.image_path, deleted: !!r.reply.deleted_at,
+  } : null,
+  reactions: r.message_reactions
+    ? Object.fromEntries(r.message_reactions.map(x => [x.profile_id, x.emoji]))
+    : undefined,
 });
+
+/** A message was removed: no quote of it may keep the words. */
+const emptyQuotes = (list: ChatMessage[], id: string): ChatMessage[] =>
+  list.map(m => (m.reply?.id === id ? { ...m, reply: { ...m.reply, body: null, photo: false, deleted: true } } : m));
+
+/** One person's reaction set, or taken back (null). */
+const withReaction = (m: ChatMessage, who: string, emoji: ChatReaction | null): ChatMessage => {
+  const reactions = { ...m.reactions };
+  if (emoji) reactions[who] = emoji; else delete reactions[who];
+  return { ...m, reactions };
+};
 
 /** RFC 4122 v4 from Math.random — unique enough to tell a phone's sends apart. */
 function uuid(): string {
@@ -81,9 +132,10 @@ function merge(list: ChatMessage[], incoming: ChatMessage[]): ChatMessage[] {
     // Keep drawing the photo from the phone's own file once the server row
     // arrives, so the bubble never blinks while the stored copy loads.
     const prev = byClient.get(m.clientId);
+    const next = m.reactions ? m : { ...m, reactions: prev?.reactions };
     byClient.set(m.clientId, prev?.image?.localUri && m.image
-      ? { ...m, image: { ...m.image, localUri: prev.image.localUri } }
-      : m);
+      ? { ...next, image: { ...m.image, localUri: prev.image.localUri } }
+      : next);
   }
   return [...byClient.values()].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
 }
@@ -96,6 +148,8 @@ export function useChat(isActive: boolean) {
   const [messages, setMessages] = useState<ChatMessage[]>(
     () => (me && readCache<ChatMessage[]>(me, 'chat')) || [],
   );
+  const messagesRef = useRef(messages);
+  messagesRef.current = messages;
   const [members, setMembers] = useState<Map<string, Member>>(new Map());
   const [loaded, setLoaded] = useState(messages.length > 0);
   const [hasOlder, setHasOlder] = useState(true);
@@ -122,7 +176,7 @@ export function useChat(isActive: boolean) {
       .eq('club_id', club).order('created_at', { ascending: false }).limit(PAGE);
     setLoaded(true);
     if (error) return; // keep what is on screen
-    setMessages(prev => merge(prev, (data as Row[]).map(fromRow)));
+    setMessages(prev => merge(prev, (data as unknown as Row[]).map(fromRow)));
     if ((data ?? []).length < PAGE) setHasOlder(false);
   }, [club]);
 
@@ -138,7 +192,8 @@ export function useChat(isActive: boolean) {
     setCanModerate(!!(meRes.data as { is_club_manager: boolean } | null)?.is_club_manager);
     setMembers(new Map((data ?? []).map((p: { id: string; full_name: string | null; avatar_url: string | null; removed_at: string | null }) =>
       [p.id, { id: p.id, name: p.full_name ?? '—', avatarUrl: p.avatar_url,
-        short: p.removed_at ? p.full_name ?? '—' : (p.full_name ?? '—').split(' ')[0] }])));
+        short: p.removed_at ? p.full_name ?? '—' : (p.full_name ?? '—').split(' ')[0],
+        active: !p.removed_at }])));
   }, [club, me]);
 
   const loadHidden = useCallback(async () => {
@@ -199,7 +254,12 @@ export function useChat(isActive: boolean) {
           }
         })
         .on('broadcast', { event: 'update' }, ({ payload }) => {
-          setMessages(prev => merge(prev, [fromRow(payload as Row)]));
+          const m = fromRow(payload as Row);
+          setMessages(prev => (m.deleted ? emptyQuotes(merge(prev, [m]), m.id) : merge(prev, [m])));
+        })
+        .on('broadcast', { event: 'reaction' }, ({ payload }) => {
+          const x = payload as { message_id: string; profile_id: string; emoji: ChatReaction | null };
+          setMessages(prev => prev.map(m => (m.id === x.message_id ? withReaction(m, x.profile_id, x.emoji) : m)));
         })
         .subscribe((status, err) => {
           if (__DEV__) console.log('[chat] channel', status, err?.message ?? '');
@@ -244,12 +304,13 @@ export function useChat(isActive: boolean) {
       .order('created_at', { ascending: false }).limit(PAGE);
     if (error) return;
     if ((data ?? []).length < PAGE) setHasOlder(false);
-    setMessages(prev => merge(prev, (data as Row[]).map(fromRow)));
+    setMessages(prev => merge(prev, (data as unknown as Row[]).map(fromRow)));
   }, [club, hasOlder, messages]);
 
   const post = useCallback(async (msg: ChatMessage) => {
     let image = msg.image;
     let error: unknown = null;
+    let id: string | null = null;
     try {
       // A photo goes up first: shrink it here, upload, then send the message
       // that points at it. A retry starts again from the phone's own file.
@@ -260,37 +321,39 @@ export function useChat(isActive: boolean) {
         const done = image;
         setMessages(prev => prev.map(m => (m.clientId === msg.clientId ? { ...m, image: done } : m)));
       }
-      ({ error } = await supabase.rpc('send_message', {
+      ({ data: id, error } = await supabase.rpc('send_message', {
         p_body: msg.body ?? '', p_client_id: msg.clientId,
         p_image_path: image?.path ?? null, p_image_w: image?.w ?? null, p_image_h: image?.h ?? null,
+        p_reply_to: msg.reply?.id ?? null, p_mentions: msg.mentions ?? [],
       }));
     } catch (e) {
       error = e;
     }
     setMessages(prev => prev.map(m => m.clientId !== msg.clientId ? m
-      : error ? { ...m, status: 'failed' } : m.status === 'sending' ? { ...m, status: 'sent' } : m));
+      : error ? { ...m, status: 'failed' } : m.status === 'sending' ? { ...m, id: id ?? m.id, status: 'sent' } : m));
   }, [club]);
 
-  const send = useCallback((text: string) => {
+  const send = useCallback((text: string, reply: Quoted | null = null) => {
     const body = text.trim();
     if (!body || !me) return;
     const clientId = uuid();
     const msg: ChatMessage = {
       id: clientId, clientId, senderId: me, body,
       createdAt: new Date().toISOString(), deleted: false, status: 'sending',
+      reply, mentions: [...new Set(findMentions(body, members.values()).map(x => x.id))].filter(id => id !== me),
     };
     setMessages(prev => [msg, ...prev]);
     post(msg);
-  }, [me, post]);
+  }, [me, post, members]);
 
   /** Send a photo picked from the camera roll or camera. */
-  const sendPhoto = useCallback((uri: string, w: number, h: number) => {
+  const sendPhoto = useCallback((uri: string, w: number, h: number, reply: Quoted | null = null) => {
     if (!me) return;
     const clientId = uuid();
     const msg: ChatMessage = {
       id: clientId, clientId, senderId: me, body: null,
       createdAt: new Date().toISOString(), deleted: false, status: 'sending',
-      image: { path: null, localUri: uri, w, h },
+      image: { path: null, localUri: uri, w, h }, reply,
     };
     setMessages(prev => [msg, ...prev]);
     post(msg);
@@ -305,9 +368,22 @@ export function useChat(isActive: boolean) {
 
   const remove = useCallback(async (id: string) => {
     const { error } = await supabase.rpc('delete_message', { p_id: id });
-    if (!error) setMessages(prev => prev.map(m => (m.id === id ? { ...m, body: null, image: undefined, deleted: true } : m)));
+    if (!error) setMessages(prev => emptyQuotes(
+      prev.map(m => (m.id === id ? { ...m, body: null, image: undefined, deleted: true } : m)), id));
     return error?.message ?? null;
   }, []);
+
+  /** Tap an emoji: set it, swap to it, or take it back if it was already yours. */
+  const react = useCallback(async (id: string, emoji: ChatReaction) => {
+    if (!me) return;
+    const before = messagesRef.current.find(m => m.id === id)?.reactions?.[me] ?? null;
+    const after = before === emoji ? null : emoji;
+    const put = (value: ChatReaction | null) =>
+      setMessages(prev => prev.map(m => (m.id === id ? withReaction(m, me, value) : m)));
+    put(after);
+    const { error } = await supabase.rpc('set_message_reaction', { p_message_id: id, p_emoji: after });
+    if (error) put(before);
+  }, [me]);
 
   /** Tell the team admin (and us) about a message. It leaves this phone at once. */
   const report = useCallback(async (id: string) => {
@@ -333,7 +409,7 @@ export function useChat(isActive: boolean) {
     [messages, blocked, reported],
   );
 
-  return { messages: visible, blocked, report, setBlocked, members, loaded, hasOlder, unread, muted, setMuted, canModerate, reloadMembers: loadMembers, send, sendPhoto, retry, remove, loadOlder, me };
+  return { messages: visible, blocked, reported, report, setBlocked, members, loaded, hasOlder, unread, muted, setMuted, canModerate, reloadMembers: loadMembers, send, sendPhoto, retry, remove, react, loadOlder, me };
 }
 
 export type Chat = ReturnType<typeof useChat>;

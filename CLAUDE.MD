@@ -291,6 +291,19 @@ never the fixture sync) and **match in 1 hour** (`push_match_reminders`, cron ev
 per match via `matches.reminded_at`; a changed kick-off resets it). Times are Europe/Oslo.
 `data.screen` picks the tab a tap opens (`HomeScreen`).
 
+### Chat reactions, replies and mentions (Dec 2026)
+
+- **Hold a message** → `MessageMenu`: six emoji, then Reply / Copy / Report / Block / Remove.
+  One reaction per person (`message_reactions`, written by `set_message_reaction`). The set
+  lives in a CHECK **and** in `CHAT_REACTIONS`; change both.
+- **Swipe right** → reply (`SwipeToReply`). `messages.reply_to`; the quote is read from the
+  original's row, so removing it empties every quote. The PostgREST embed is
+  `reply:reply_to(...)`; `messages!reply_to` returns the replies *to* it instead.
+- **"@"** lists teammates. A mention is plain text, read by `utils/mentions.ts` both when sent
+  and when drawn; the server keeps only active teammates in `messages.mentions`.
+- Mentions and replies change the notification's title, and **respect mute**. Reactions send
+  no notification.
+
 ### App Store safety (`20261222100000_app_store_safety.sql`)
 
 - **Delete account** is the `delete-account` Edge Function: photos, then
