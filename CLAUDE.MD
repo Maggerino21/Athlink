@@ -286,7 +286,8 @@ votes and fines.
 ### Notifications
 
 Sent from the database through `push_to()` (never from the client): chat message, fine, payment
-claimed / answered, new poll, report, new role, **match added** (`push_on_match`, by hand only,
+claimed / answered, new poll, **poll closed** (`push_closed_polls`, to its voters and maker, never naming the
+winner; at once when ended by hand, else cron every 5 min, once per poll via `polls.closed_push_at`), report, new role, **match added** (`push_on_match`, by hand only,
 never the fixture sync) and **match in 1 hour** (`push_match_reminders`, cron every 5 min, once
 per match via `matches.reminded_at`; a changed kick-off resets it). Times are Europe/Oslo.
 `data.screen` picks the tab a tap opens (`HomeScreen`).
