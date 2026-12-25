@@ -10,6 +10,8 @@ import HomeScreen from '../screens/athlete/HomeScreen';
 import EventDetailScreen from '../screens/athlete/EventDetailScreen';
 import BriefingScreen from '../screens/athlete/BriefingScreen';
 import GiveFineScreen from '../screens/athlete/GiveFineScreen';
+import PlayerFinesScreen from '../screens/athlete/PlayerFinesScreen';
+import FineDetailScreen, { fineSheetDetent } from '../screens/athlete/FineDetailScreen';
 import FineFormScreen from '../screens/athlete/FineFormScreen';
 import MatchFormScreen from '../screens/athlete/MatchFormScreen';
 import TeamRolesScreen from '../screens/athlete/TeamRolesScreen';
@@ -23,6 +25,8 @@ import WheelEditorScreen from '../screens/athlete/WheelEditorScreen';
 import SpinWheelScreen from '../screens/athlete/SpinWheelScreen';
 import { SURFACE } from '../utils/tokens';
 import type { CalEvent } from '../components/athlete/eventTypes';
+import ReactionsScreen, { reactionsDetent, type Reactor } from '../screens/athlete/ReactionsScreen';
+import type { OpenFine } from '../screens/athlete/FineDetailScreen';
 import type { ToDoItem } from '../components/athlete/useToDo';
 import StaffHomeScreen from '../screens/staff/StaffHomeScreen';
 import StaffAthleteDetailScreen from '../screens/staff/StaffAthleteDetailScreen';
@@ -42,11 +46,16 @@ export type AthleteStackParamList = {
    * serialisable and avoids a refetch just to render what the list already had.
    */
   EventDetail: { event: CalEvent };
-  /** The botsjef hands out a fine. Opened from the Fines tab. */
-  GiveFine: undefined;
+  /** The botsjef hands out a fine. `playerId`: opened from that player's page, so they start picked. */
+  GiveFine: { playerId?: string } | undefined;
+  /** One player's fines, and what they still owe. From the leaderboard. */
+  PlayerFines: { id: string; name: string };
+  /** One fine. The botsjef can remove it here. */
+  FineDetail: { fine: OpenFine; canRemove: boolean };
+  Reactions: { messageId: string; people: Reactor[] };
   /** The botsjef adds, changes or removes a fine on the list, or sets the pot goal. */
   FineForm:
-    | { kind: 'rule'; id?: string; name?: string; amount?: number }
+    | { kind: 'rule'; id?: string; name?: string; amount?: number; unit?: string | null }
     | { kind: 'goal'; label?: string | null; amount?: number };
   /**
    * Add a match (`date`: a YYYY-MM-DD to start kick-off on, from a day card), or
@@ -173,6 +182,25 @@ function AthleteNavigator() {
             presentation: 'modal',
             contentStyle: { backgroundColor: SURFACE.base },
           }}
+        />
+        <AthleteStack.Screen
+          name="PlayerFines"
+          component={PlayerFinesScreen}
+          options={{ presentation: 'modal', contentStyle: { backgroundColor: SURFACE.base } }}
+        />
+        <AthleteStack.Screen
+          name="FineDetail"
+          component={FineDetailScreen}
+          // As tall as what it holds. `fitToContents` cannot measure it: the
+          // screen's ground is deliberately taller than the sheet.
+          options={({ route }) => ({
+            sheetAllowedDetents: [fineSheetDetent(route.params.fine, route.params.canRemove)],
+          })}
+        />
+        <AthleteStack.Screen
+          name="Reactions"
+          component={ReactionsScreen}
+          options={({ route }) => ({ sheetAllowedDetents: [reactionsDetent(route.params.people.length)] })}
         />
         <AthleteStack.Screen
           name="FineForm"

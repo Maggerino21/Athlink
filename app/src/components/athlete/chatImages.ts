@@ -81,12 +81,12 @@ function cached(path: string): string | null {
   return s && s.exp - RESIGN_MARGIN_MS > Date.now() ? s.url : null;
 }
 
-async function sign(path: string): Promise<string | null> {
+async function sign(path: string, bucket: string = BUCKET): Promise<string | null> {
   const hit = cached(path);
   if (hit) return hit;
   let p = pending.get(path);
   if (!p) {
-    p = supabase.storage.from(BUCKET).createSignedUrl(path, SIGN_FOR_S).then(({ data }) => {
+    p = supabase.storage.from(bucket).createSignedUrl(path, SIGN_FOR_S).then(({ data }) => {
       pending.delete(path);
       if (!data?.signedUrl) return null;
       urls.set(path, { url: data.signedUrl, exp: Date.now() + SIGN_FOR_S * 1000 });
@@ -97,6 +97,9 @@ async function sign(path: string): Promise<string | null> {
   }
   return p;
 }
+
+/** Where a stored chat video plays from. Remembered like the photos' URLs, so watching it again finds the phone's copy. */
+export const videoUrl = (path: string): Promise<string | null> => sign(path, 'chat-videos');
 
 /** The URL to draw a stored photo with; null until it is known. */
 export function usePhotoUrl(path: string | null | undefined): string | null {

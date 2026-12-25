@@ -70,7 +70,9 @@
     "legalPrefix": "By signing up you accept the",
     "legalTerms": "terms",
     "legalAnd": "and the",
-    "legalPrivacy": "privacy policy"
+    "legalPrivacy": "privacy policy",
+    "squadNumber": "Squad number (optional)",
+    "squadNumberPlaceholder": "E.g. 10"
   },
   "language": {
     "label": "Language",
@@ -249,7 +251,21 @@
     "recordBodyNone": "Owes nothing right now. How much came in?",
     "removeFine": "Remove the fine",
     "removeFineBody": "{{name}} owes {{amount}} kr less, and the fine leaves the list. Money already paid stays in the box.",
-    "setGoal": "Set a goal"
+    "setGoal": "Set a goal",
+    "owesLine": "owes {{amount}} kr",
+    "fined": "Fined",
+    "paidShort": "Paid",
+    "owesShort": "Owes",
+    "allFines": "All fines",
+    "playerNoFines": "No fines. Impressive.",
+    "removeFineTitle": "Remove this fine?",
+    "loadFailed": "Couldn't load. Tap to try again.",
+    "owesThing": "owes {{what}}",
+    "left": "{{number}} left",
+    "isDone": "Done",
+    "markDone": "Mark as done",
+    "notDone": "Not done after all",
+    "removeThingBody": "It leaves {{name}}'s fines and no longer counts."
   },
   "todo": {
     "title": "To do",
@@ -318,7 +334,9 @@
     "deleteFailedBody": "Check your connection and try again.",
     "blocked": "Blocked teammates",
     "unblock": "Unblock {{name}}",
-    "privacy": "Privacy and terms"
+    "privacy": "Privacy and terms",
+    "squadNumber": "Squad number",
+    "squadNumberBody": "Shown next to your name when fines are given. Leave it empty to remove it."
   },
   "pay": {
     "title": "Pay a fine",
@@ -447,7 +465,17 @@
     "block": "Block",
     "blockName": "Block {{name}}",
     "blockTitle": "Block {{name}}?",
-    "blockBody": "You won't see their messages or polls. They aren't told, and they stay on the team."
+    "blockBody": "You won't see their messages or polls. They aren't told, and they stay on the team.",
+    "video": "Video",
+    "reactions": "Reactions",
+    "tapToRemove": "Tap to remove",
+    "videoUpdateTitle": "Update to watch this",
+    "videoUpdateBody": "Videos need the newest version of Lounge from the App Store.",
+    "videoUpdate": "Open App Store",
+    "chooseMedia": "Choose photo or video",
+    "videoLongTitle": "That video is too long",
+    "videoLongBody": "Videos can be {{secs}} seconds at most. Pick it again to trim it.",
+    "videoTrim": "Trim a video"
   },
   "fineForm": {
     "newTitle": "New fine",
@@ -464,7 +492,11 @@
     "goalPlaceholder": "What are you saving for? E.g. Christmas party",
     "goalNote": "Everyone sees how close the box is.",
     "goalRemove": "Remove the goal",
-    "goalRemoveBody": "The box keeps its money. Only the goal goes."
+    "goalRemoveBody": "The box keeps its money. Only the goal goes.",
+    "unitPushups": "push-ups",
+    "unitOther": "Something else",
+    "unitPlaceholder": "E.g. waffles",
+    "unitShots": "shots"
   },
   "matchForm": {
     "newTitle": "New match",

@@ -15,7 +15,10 @@
  *   bubble of a group. No colour per person — the name says who.
  * - Long-press a bubble (`MessageMenu`): a row of emoji to react with; Copy; Report and Block on someone else's; Remove on
  *   your own (anyone's for the team admin). Reactions
- *   sit in small pills under the bubble; tap one to add or take back yours.
+ *   sit in small pills under the bubble; tap them to see who gave which
+ *   (`ReactionsScreen`), and to take back yours.
+ * - A video is its still with a play mark. Installed versions without a video
+ *   player (`canVideo`) show it too, and say where to get one that has.
  * - Swipe a message right to answer it; the quote sits inside the new bubble,
  *   and tapping it goes to the original. Typing "@" lists teammates to name.
  * - The composer rides the keyboard on the UI thread
@@ -28,6 +31,9 @@ import * as ImagePicker from 'expo-image-picker';
 import Animated, { FadeIn, FadeInDown, FadeOut, LayoutAnimationConfig, ZoomIn, ZoomOut, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { AthleteStackParamList } from '../../../navigation/RootNavigator';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Ionicons } from '@expo/vector-icons';
@@ -40,11 +46,18 @@ import { CHAT_REACTIONS, quoteOf, type Chat, type ChatMessage, type ChatReaction
 import SwipeToReply from '../SwipeToReply';
 import { findMentions, mentionLabel, typingMention } from '../../../utils/mentions';
 import MessageMenu, { type MenuAction, type MenuTarget } from '../MessageMenu';
-import { usePhotoUrl } from '../chatImages';
+import { usePhotoUrl, videoUrl } from '../chatImages';
+import { asVideo, canVideo, trimVideo, videoLength, VIDEO_MAX_S, VIDEO_PRESET, type PickedVideo } from '../chatVideo';
+import { APP_DOWNLOAD_URL } from '../../../utils/links';
 import PhotoViewer, { type ViewerPhoto } from '../PhotoViewer';
 import { getInitials } from '../../../utils/initials';
 import { SURFACE, TEXT, RADIUS } from '../../../utils/tokens';
 import { DISPLAY_FONT, UI_FONT, UI_FONT_REGULAR } from '../../../utils/type';
+
+/** Only where the app can play video: the file imports the native player. */
+const VideoViewer = canVideo
+  ? (require('../VideoViewer') as typeof import('../VideoViewer')).default
+  : null;
 
 const TAB_BAR = 49;
 /** Messages closer than this from one sender share a label and a time. */
@@ -67,10 +80,13 @@ const QUOTE_ON_LIGHT = '#DCDDDF';
 
 export default function ChatSection({ chat }: { chat: Chat }) {
   const { t } = useTranslation();
+  const navigation = useNavigation<NativeStackNavigationProp<AthleteStackParamList>>();
   const insets = useSafeAreaInsets();
   const [text, setText] = useState('');
   const { height } = useReanimatedKeyboardAnimation();
   const [viewing, setViewing] = useState<ViewerPhoto | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [watching, setWatching] = useState<string | null>(null);
   const [replyTo, setReplyTo] = useState<Quoted | null>(null);
   const [cursor, setCursor] = useState(0);
   const input = useRef<React.ComponentRef<typeof TextInput>>(null);
@@ -79,31 +95,86 @@ export default function ChatSection({ chat }: { chat: Chat }) {
 
   /** Pick from the camera roll, or take one. One tap more than WhatsApp's, no settings. */
   const addPhoto = useCallback(() => {
+    if (picking) return;
     haptics.selection();
-    const options = [t('chat.choosePhoto'), t('chat.takePhoto'), t('common.cancel')];
-    ActionSheetIOS.showActionSheetWithOptions({ options, cancelButtonIndex: 2 }, async i => {
-      if (i !== 0 && i !== 1) return;
-      const pickerOpts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 1, exif: false };
-      let res: ImagePicker.ImagePickerResult;
-      if (i === 1) {
-        const perm = await ImagePicker.requestCameraPermissionsAsync();
-        if (!perm.granted) {
-          Alert.alert(t('chat.cameraOffTitle'), t('chat.cameraOffBody'), [
-            { text: t('common.cancel'), style: 'cancel' },
-            { text: t('chat.openSettings'), onPress: () => Linking.openSettings() },
-          ]);
-          return;
-        }
-        res = await ImagePicker.launchCameraAsync(pickerOpts);
-      } else {
-        res = await ImagePicker.launchImageLibraryAsync(pickerOpts);
+
+    const sendVideo = async (v: PickedVideo) => {
+      await chat.sendVideo(v.uri, v.secs, replyTo);
+      setReplyTo(null);
+    };
+    // The button shows it is working from the choice until the picture is in
+    // the thread: iOS needs a moment to open its library, and longer the first time.
+    const busy = async (work: () => Promise<void>) => {
+      setPicking(true);
+      try {
+        await work();
+      } catch (e) {
+        Alert.alert(t('chat.failed'), e instanceof Error ? e.message : undefined);
+      } finally {
+        setPicking(false);
       }
+    };
+    const use = async (res: ImagePicker.ImagePickerResult) => {
       const a = res.canceled ? null : res.assets?.[0];
       if (!a) return;
-      chat.sendPhoto(a.uri, a.width, a.height, replyTo);
-      setReplyTo(null);
+      if (a.type !== 'video') {
+        chat.sendPhoto(a.uri, a.width, a.height, replyTo);
+        setReplyTo(null);
+        return;
+      }
+      const v = asVideo(a);
+      if (v.secs <= VIDEO_MAX_S) return sendVideo(v);
+      Alert.alert(t('chat.videoLongTitle'), t('chat.videoLongBody', { secs: VIDEO_MAX_S }), [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('chat.videoTrim'), onPress: () => { busy(async () => { const cut = await trimVideo(); if (cut) await sendVideo(cut); }); } },
+      ]);
+    };
+
+    const options = [t(canVideo ? 'chat.chooseMedia' : 'chat.choosePhoto'), t('chat.takePhoto'), t('common.cancel')];
+    ActionSheetIOS.showActionSheetWithOptions({ options, cancelButtonIndex: 2 }, i => {
+      if (i === 0) {
+        busy(async () => use(await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: canVideo ? ['images', 'videos'] : ['images'], quality: 1, exif: false,
+          ...(canVideo ? { videoExportPreset: VIDEO_PRESET } : {}),
+        })));
+      } else if (i === 1) {
+        busy(async () => {
+          const perm = await ImagePicker.requestCameraPermissionsAsync();
+          if (!perm.granted) {
+            Alert.alert(t('chat.cameraOffTitle'), t('chat.cameraOffBody'), [
+              { text: t('common.cancel'), style: 'cancel' },
+              { text: t('chat.openSettings'), onPress: () => Linking.openSettings() },
+            ]);
+            return;
+          }
+          await use(await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1, exif: false }));
+        });
+      }
     });
-  }, [chat, t, replyTo]);
+  }, [chat, t, replyTo, picking]);
+
+  const watch = useCallback(async (v: NonNullable<ChatMessage['video']>) => {
+    if (!canVideo) {
+      Alert.alert(t('chat.videoUpdateTitle'), t('chat.videoUpdateBody'), [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('chat.videoUpdate'), onPress: () => { Linking.openURL(APP_DOWNLOAD_URL); } },
+      ]);
+      return;
+    }
+    const uri = v.localUri ?? (v.path ? await videoUrl(v.path) : null);
+    if (uri) setWatching(uri);
+    else Alert.alert(t('chat.failed'));
+  }, [t]);
+
+  /** Who gave which emoji: yours first, then as the pills are ordered. */
+  const showReactions = useCallback((m: ChatMessage) => {
+    const people = Object.entries(m.reactions ?? {})
+      .filter(([id]) => !chat.blocked.has(id))
+      .map(([id, emoji]) => ({ id, emoji, name: chat.members.get(id)?.name ?? '—', mine: id === chat.me }))
+      .sort((a, b) => Number(b.mine) - Number(a.mine)
+        || CHAT_REACTIONS.indexOf(a.emoji) - CHAT_REACTIONS.indexOf(b.emoji) || a.name.localeCompare(b.name));
+    if (people.length) navigation.navigate('Reactions', { messageId: m.id, people });
+  }, [chat.blocked, chat.members, chat.me, navigation]);
 
   // Above the tab bar when the keyboard is down; on the keyboard when it is up.
   const rest = insets.bottom + TAB_BAR + 8;
@@ -127,7 +198,7 @@ export default function ChatSection({ chat }: { chat: Chat }) {
   const quoteText = useCallback((q: Quoted) => (
     q.deleted ? t('chat.removed')
       : chat.blocked.has(q.senderId) || chat.reported.has(q.id) ? t('chat.quoteHidden')
-        : q.body ?? t('chat.photo')
+        : q.body ?? t(q.video ? 'chat.video' : 'chat.photo')
   ), [chat.blocked, chat.reported, t]);
 
   // The name list: teammates matching what is typed after "@".
@@ -261,8 +332,9 @@ export default function ChatSection({ chat }: { chat: Chat }) {
                 quote={item.reply ? { name: nameOf(item.reply.senderId), text: quoteText(item.reply) } : null}
                 onOpenQuote={goTo}
                 onReply={startReply}
-                onReact={chat.react}
+                onOpenReactions={showReactions}
                 onOpenPhoto={setViewing}
+                onOpenVideo={watch}
               />
             );
           }}
@@ -291,7 +363,11 @@ export default function ChatSection({ chat }: { chat: Chat }) {
       />
       <View style={styles.composer}>
         <PressableScale style={styles.photoBtn} scaleTo={0.9} haptic="none" onPress={addPhoto}>
-          <Ionicons name="image-outline" size={21} color={TEXT.secondary} />
+          {picking ? (
+            <Animated.View key="busy" entering={FadeIn.duration(150)}><ActivityIndicator size="small" color={TEXT.secondary} /></Animated.View>
+          ) : (
+            <Animated.View key="icon" entering={FadeIn.duration(150)}><Ionicons name="image-outline" size={21} color={TEXT.secondary} /></Animated.View>
+          )}
         </PressableScale>
         <TextInput
           ref={input}
@@ -316,6 +392,7 @@ export default function ChatSection({ chat }: { chat: Chat }) {
       </View>
 
       <PhotoViewer photo={viewing} onClose={() => setViewing(null)} />
+      {VideoViewer ? <VideoViewer uri={watching} onClose={() => setWatching(null)} /> : null}
       <MessageMenu
         target={held}
         inset={{ left: LIST_PAD + GUTTER, right: LIST_PAD }}
@@ -326,15 +403,17 @@ export default function ChatSection({ chat }: { chat: Chat }) {
   );
 }
 
-function Bubble({ m, mine, name, initials, showTime, day, t, me, blocked, members, quote, onOpenQuote, onReply, onReact, onLongPress, onRetry, onOpenPhoto }: {
+type OpenVideo = (v: NonNullable<ChatMessage['video']>) => void;
+
+function Bubble({ m, mine, name, initials, showTime, day, t, me, blocked, members, quote, onOpenQuote, onReply, onOpenReactions, onLongPress, onRetry, onOpenPhoto, onOpenVideo }: {
   m: ChatMessage; mine: boolean; name: string | null;
   /** Set on the last message of someone else's group: that is where the disc sits. */
   initials: string | null; showTime: boolean; day: string | null;
   t: TFunction; me: string | null; blocked: Set<string>; members: Map<string, Member>;
   quote: QuoteLines | null; onOpenQuote: (id: string) => void; onReply: (m: ChatMessage) => void;
-  onReact: (id: string, emoji: ChatReaction) => void;
+  onOpenReactions: (m: ChatMessage) => void;
   onLongPress: (m: ChatMessage, y: number, height: number) => void; onRetry: (clientId: string) => void;
-  onOpenPhoto: (p: ViewerPhoto) => void;
+  onOpenPhoto: (p: ViewerPhoto) => void; onOpenVideo: OpenVideo;
 }) {
   const row = useRef<React.ComponentRef<typeof View>>(null);
   const reply = useCallback(() => onReply(m), [onReply, m]);
@@ -350,9 +429,10 @@ function Bubble({ m, mine, name, initials, showTime, day, t, me, blocked, member
           onLongPress={() => row.current?.measureInWindow((_x, y, _w, h) => onLongPress(m, y, h))}
           onRetry={() => onRetry(m.clientId)}
           onOpenPhoto={onOpenPhoto}
+          onOpenVideo={onOpenVideo}
         />
       </View>
-      <Reactions m={m} mine={mine} me={me} blocked={blocked} onReact={onReact} />
+      <Reactions m={m} mine={mine} me={me} blocked={blocked} onOpen={onOpenReactions} />
       </SwipeToReply>
       {m.status === 'failed' ? (
         <Text style={[styles.meta, styles.metaMine]}>{t('chat.notSent')}</Text>
@@ -366,10 +446,10 @@ function Bubble({ m, mine, name, initials, showTime, day, t, me, blocked, member
 }
 
 /** The bubble or photo alone, on its side. Also what MessageMenu lifts out. */
-function MessageRow({ m, mine, t, initials, members, quote, onOpenQuote, onLongPress, onRetry, onOpenPhoto }: {
+function MessageRow({ m, mine, t, initials, members, quote, onOpenQuote, onLongPress, onRetry, onOpenPhoto, onOpenVideo }: {
   m: ChatMessage; mine: boolean; t: TFunction; initials?: string | null;
   members: Map<string, Member>; quote: QuoteLines | null; onOpenQuote?: () => void;
-  onLongPress?: () => void; onRetry?: () => void; onOpenPhoto?: (p: ViewerPhoto) => void;
+  onLongPress?: () => void; onRetry?: () => void; onOpenPhoto?: (p: ViewerPhoto) => void; onOpenVideo?: OpenVideo;
 }) {
   const hasText = !!m.body || m.deleted;
   const avatar = initials ? (
@@ -389,7 +469,7 @@ function MessageRow({ m, mine, t, initials, members, quote, onOpenQuote, onLongP
       {m.image && !m.deleted ? (
         <View style={[styles.row, mine ? styles.rowMine : styles.rowTheirs]}>
           {hasText ? null : avatar}
-          <PhotoTile m={m} onLongPress={onLongPress} onRetry={onRetry} onOpen={onOpenPhoto} />
+          <PhotoTile m={m} onLongPress={onLongPress} onRetry={onRetry} onOpen={onOpenPhoto} onOpenVideo={onOpenVideo} />
         </View>
       ) : null}
       {hasText ? (
@@ -464,9 +544,9 @@ function ReplyStrip({ title, text, onCancel }: { title: string | null; text: str
 }
 
 /** One pill per emoji people have given. Room for it opens and closes smoothly. */
-function Reactions({ m, mine, me, blocked, onReact }: {
+function Reactions({ m, mine, me, blocked, onOpen }: {
   m: ChatMessage; mine: boolean; me: string | null; blocked: Set<string>;
-  onReact: (id: string, emoji: ChatReaction) => void;
+  onOpen: (m: ChatMessage) => void;
 }) {
   const given = m.deleted ? [] : Object.entries(m.reactions ?? {}).filter(([who]) => !blocked.has(who));
   const used = CHAT_REACTIONS
@@ -485,7 +565,7 @@ function Reactions({ m, mine, me, blocked, onReact }: {
             <PressableScale
               style={[styles.reaction, chosen === e && styles.reactionMine]}
               scaleTo={0.9}
-              onPress={() => onReact(m.id, e)}
+              onPress={() => onOpen(m)}
             >
               <Text allowFontScaling={false} style={styles.reactionEmoji}>{e}</Text>
               {n > 1 ? <Text allowFontScaling={false} style={styles.reactionCount}>{n}</Text> : null}
@@ -498,8 +578,9 @@ function Reactions({ m, mine, me, blocked, onReact }: {
 }
 
 /** A photo in the thread: the phone's own file while it uploads, then the stored copy. */
-function PhotoTile({ m, onLongPress, onRetry, onOpen }: {
+function PhotoTile({ m, onLongPress, onRetry, onOpen, onOpenVideo }: {
   m: ChatMessage; onLongPress?: () => void; onRetry?: () => void; onOpen?: (p: ViewerPhoto) => void;
+  onOpenVideo?: OpenVideo;
 }) {
   const img = m.image!;
   const remote = usePhotoUrl(img.localUri ? null : img.path);
@@ -514,7 +595,7 @@ function PhotoTile({ m, onLongPress, onRetry, onOpen }: {
       scaleTo={0.97}
       haptic="none"
       onLongPress={onLongPress}
-      onPress={m.status === 'failed' ? onRetry : uri ? () => onOpen?.({ uri, w: img.w, h: img.h }) : undefined}
+      onPress={m.status === 'failed' ? onRetry : m.video ? () => onOpenVideo?.(m.video!) : uri ? () => onOpen?.({ uri, w: img.w, h: img.h }) : undefined}
     >
       {uri ? (
         <Animated.Image
@@ -528,6 +609,15 @@ function PhotoTile({ m, onLongPress, onRetry, onOpen }: {
         <View style={styles.photoBusy}><ActivityIndicator color={TEXT.primary} /></View>
       ) : m.status === 'failed' ? (
         <View style={styles.photoBusy}><Ionicons name="refresh" size={26} color={TEXT.primary} /></View>
+      ) : m.video ? (
+        <View style={styles.play} pointerEvents="none">
+          <View style={styles.playDisc}><Ionicons name="play" size={24} color={TEXT.primary} style={styles.playMark} /></View>
+        </View>
+      ) : null}
+      {m.video ? (
+        <View style={styles.length} pointerEvents="none">
+          <Text allowFontScaling={false} style={styles.lengthText}>{videoLength(m.video.secs)}</Text>
+        </View>
       ) : null}
     </PressableScale>
   );
@@ -624,6 +714,13 @@ const styles = StyleSheet.create({
 
   photo: { borderRadius: 18, overflow: 'hidden', backgroundColor: SURFACE.raised },
   photoBusy: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.35)' },
+
+  // Marks on a picture, so see-through is right here: they are not surfaces.
+  play: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  playDisc: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.55)' },
+  playMark: { marginLeft: 3 },
+  length: { position: 'absolute', right: 8, bottom: 8, borderRadius: RADIUS.pill, paddingHorizontal: 8, paddingVertical: 3, backgroundColor: 'rgba(0,0,0,0.55)' },
+  lengthText: { fontFamily: UI_FONT, fontSize: 12, color: TEXT.primary },
 
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 10, paddingTop: 6 },
   input: {

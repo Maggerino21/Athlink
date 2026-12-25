@@ -32,7 +32,7 @@ import PressableScale from '../../components/ui/PressableScale';
 import haptics from '../../utils/haptics';
 import { supabase } from '../../lib/supabase';
 import { useFineBox, fineAccent, notifyFineBoxChanged, type UnpaidFine } from '../../components/athlete/useFineBox';
-import { dayMonth } from '../../utils/format';
+import { dayMonth, kr } from '../../utils/format';
 import { SURFACE, TEXT, RADIUS } from '../../utils/tokens';
 import { DISPLAY_FONT, THIN_FONT, LIGHT_FONT, UI_FONT, UI_FONT_REGULAR } from '../../utils/type';
 import type { AthleteStackParamList } from '../../navigation/RootNavigator';
@@ -40,11 +40,6 @@ import type { AthleteStackParamList } from '../../navigation/RootNavigator';
 type Props = NativeStackScreenProps<AthleteStackParamList, 'PayFine'>;
 
 const PAD = 8;
-
-/** 6450 → "6 450". Norwegian grouping, which is a space. */
-function kr(n: number): string {
-  return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-}
 
 /** 91234567 → "912 34 567", the way Norwegians write a mobile number. */
 function phone(n: string): string {

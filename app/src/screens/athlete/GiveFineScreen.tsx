@@ -46,6 +46,7 @@ import haptics from '../../utils/haptics';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { notifyFineBoxChanged, fineAccent } from '../../components/athlete/useFineBox';
+import { kr, priceNumber, priceUnit, priceText } from '../../utils/format';
 import { SURFACE, TEXT, RADIUS } from '../../utils/tokens';
 import { DISPLAY_FONT, THIN_FONT, LIGHT_FONT, UI_FONT, UI_FONT_REGULAR, FLOURISH_FONT } from '../../utils/type';
 import type { AthleteStackParamList } from '../../navigation/RootNavigator';
@@ -60,10 +61,12 @@ const PAD = 8;
 /** The app's easing, fast: the slide covers the swap, it is never waited on. */
 const SLIDE = { duration: 280, easing: Easing.bezier(0.22, 1, 0.36, 1) } as const;
 
-interface Rule { id: string; name: string; amount: number; color: string | null }
+interface Rule { id: string; name: string; amount: number; unit: string | null; quantity: number | null; color: string | null }
 interface Player { id: string; name: string; number: number | null }
 
-export default function GiveFineScreen({ navigation }: Props) {
+export default function GiveFineScreen({ navigation, route }: Props) {
+  // Opened from a player's page: they start picked, and first in the list.
+  const forPlayer = route.params?.playerId;
   const { t } = useTranslation();
   const { profile } = useAuth();
   const insets = useSafeAreaInsets();
@@ -71,7 +74,7 @@ export default function GiveFineScreen({ navigation }: Props) {
   const [rules, setRules] = useState<Rule[] | null>(null);
   const [players, setPlayers] = useState<Player[] | null>(null);
   const [ruleId, setRuleId] = useState<string | null>(null);
-  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [picked, setPicked] = useState<Set<string>>(() => new Set(forPlayer ? [forPlayer] : []));
   const [fineQuery, setFineQuery] = useState('');
   const [playerQuery, setPlayerQuery] = useState('');
   const [note, setNote] = useState('');
@@ -82,7 +85,7 @@ export default function GiveFineScreen({ navigation }: Props) {
 
   const loadRules = useCallback(async () => {
     if (!profile?.club_id) return;
-    const { data } = await supabase.from('fine_rules').select('id, name, amount, color')
+    const { data } = await supabase.from('fine_rules').select('id, name, amount, unit, quantity, color')
       .eq('club_id', profile.club_id).eq('kind', 'manual').eq('active', true)
       .order('name');
     if (data) setRules(data as Rule[]);
@@ -97,7 +100,7 @@ export default function GiveFineScreen({ navigation }: Props) {
       const [rulesRes, playersRes] = await Promise.all([
         // Only fines a person gives. Recurring and automatic ones charge
         // themselves, so offering them here would only invite double fines.
-        supabase.from('fine_rules').select('id, name, amount, color')
+        supabase.from('fine_rules').select('id, name, amount, unit, quantity, color')
           .eq('club_id', profile.club_id).eq('kind', 'manual').eq('active', true)
           .order('name'),
         supabase.from('profiles').select('id, full_name, squad_number')
@@ -109,12 +112,13 @@ export default function GiveFineScreen({ navigation }: Props) {
         .map(p => ({ id: p.id, name: p.full_name ?? 'Unknown', number: p.squad_number }))
         // Numbered first, lowest first; no number last, by name.
         .sort((a, b) =>
-          a.number !== null && b.number !== null ? a.number - b.number
+          a.id === forPlayer ? -1 : b.id === forPlayer ? 1
+          : a.number !== null && b.number !== null ? a.number - b.number
           : a.number !== null ? -1
           : b.number !== null ? 1
           : a.name.localeCompare(b.name)));
     })();
-  }, [profile?.club_id]);
+  }, [profile?.club_id, forPlayer]);
 
   const rule = rules?.find(r => r.id === ruleId) ?? null;
 
@@ -172,7 +176,7 @@ export default function GiveFineScreen({ navigation }: Props) {
   };
 
   const giveLabel = picked.size <= 1 ? t('giveFine.give') : t('giveFine.giveToMany', { count: picked.size });
-  const total = rule ? rule.amount * Math.max(1, picked.size) : 0;
+  const total = rule ? `${kr(priceNumber(rule) * Math.max(1, picked.size))} ${priceUnit(rule)}` : '';
 
   return (
     <KeyboardAvoidingView style={styles.root} behavior="padding">
@@ -217,7 +221,7 @@ export default function GiveFineScreen({ navigation }: Props) {
                   onPress={() => pickRule(item.id)}
                   onLongPress={() => {
                     haptics.medium();
-                    navigation.navigate('FineForm', { kind: 'rule', id: item.id, name: item.name, amount: item.amount });
+                    navigation.navigate('FineForm', { kind: 'rule', id: item.id, name: item.name, amount: priceNumber(item), unit: item.unit });
                   }}
                 />
               )}
@@ -233,7 +237,7 @@ export default function GiveFineScreen({ navigation }: Props) {
             </PressableScale>
             <View style={styles.headerText}>
               <Text style={styles.title} numberOfLines={1}>{rule?.name ?? t('giveFine.choosePlayers')}</Text>
-              {rule && <Text style={styles.subtitle}>{rule.amount} kr</Text>}
+              {rule && <Text style={styles.subtitle}>{priceText(rule)}</Text>}
             </View>
             <CloseButton onPress={() => navigation.goBack()} />
           </View>
@@ -251,7 +255,7 @@ export default function GiveFineScreen({ navigation }: Props) {
               showsVerticalScrollIndicator={false}
               ListEmptyComponent={<Text style={styles.empty}>{t('giveFine.noPlayers')}</Text>}
               renderItem={({ item }) => (
-                <PlayerCard player={item} selected={picked.has(item.id)} onPress={() => togglePlayer(item.id)} />
+                <PlayerCard player={item} numbered={(players ?? []).some(p => p.number !== null)} selected={picked.has(item.id)} onPress={() => togglePlayer(item.id)} />
               )}
             />
           )}
@@ -267,7 +271,7 @@ export default function GiveFineScreen({ navigation }: Props) {
               maxLength={120}
             />
             <PrimaryButton
-              label={picked.size > 0 ? `${giveLabel}  ·  ${total} ${t('common.kr')}` : t('giveFine.pickPlayer')}
+              label={picked.size > 0 ? `${giveLabel}  ·  ${total}` : t('giveFine.pickPlayer')}
               disabled={picked.size === 0 || sending}
               busy={sending}
               onPress={give}
@@ -309,8 +313,8 @@ function FineCard({ rule, onPress, onLongPress }: { rule: Rule; onPress: () => v
           {rule.name.toUpperCase()}
         </Text>
         <View style={styles.amountRow}>
-          <Text style={styles.fineAmount} allowFontScaling={false}>{rule.amount}</Text>
-          <Text style={styles.fineUnit} allowFontScaling={false}>kr</Text>
+          <Text style={styles.fineAmount} allowFontScaling={false}>{kr(priceNumber(rule))}</Text>
+          <Text style={styles.fineUnit} allowFontScaling={false} numberOfLines={1}>{priceUnit(rule)}</Text>
         </View>
       </View>
     </PressableScale>
@@ -320,9 +324,10 @@ function FineCard({ rule, onPress, onLongPress }: { rule: Rule; onPress: () => v
 /**
  * A player, as Schedule's slim card: the number at the front, the name, and a
  * tick once picked. Picked is the near-white fill with dark text the calendar
- * uses for a selected day.
+ * uses for a selected day. The number's column is only there when somebody on
+ * the team has one (`numbered`); otherwise it was a gap in front of every name.
  */
-function PlayerCard({ player, selected, onPress }: { player: Player; selected: boolean; onPress: () => void }) {
+function PlayerCard({ player, numbered, selected, onPress }: { player: Player; numbered: boolean; selected: boolean; onPress: () => void }) {
   return (
     <PressableScale
       style={[styles.playerCard, selected && styles.playerCardOn]}
@@ -331,14 +336,14 @@ function PlayerCard({ player, selected, onPress }: { player: Player; selected: b
       haptic="none"
       onPress={onPress}
     >
-      <Text style={styles.playerNum} allowFontScaling={false}>
+      {numbered && <Text style={styles.playerNum} allowFontScaling={false}>
         {player.number !== null && (
           <>
             <Text style={[styles.playerHash, selected && styles.onTextDim]}>#</Text>
             <Text style={[styles.playerDigits, selected && styles.onText]}>{player.number}</Text>
           </>
         )}
-      </Text>
+      </Text>}
       <Text style={[styles.playerName, selected && styles.onText]} numberOfLines={1}>{player.name}</Text>
       {selected && <Ionicons name="checkmark" size={20} color={SURFACE.base} />}
     </PressableScale>

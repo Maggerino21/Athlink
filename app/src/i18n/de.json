@@ -70,7 +70,9 @@
     "legalPrefix": "Mit der Anmeldung akzeptierst du die",
     "legalTerms": "Nutzungsbedingungen",
     "legalAnd": "und die",
-    "legalPrivacy": "Datenschutzerklärung"
+    "legalPrivacy": "Datenschutzerklärung",
+    "squadNumber": "Rückennummer (optional)",
+    "squadNumberPlaceholder": "Z. B. 10"
   },
   "language": {
     "label": "Sprache",
@@ -249,7 +251,21 @@
     "recordBodyNone": "Schuldet gerade nichts. Wie viel kam rein?",
     "removeFine": "Strafe entfernen",
     "removeFineBody": "{{name}} schuldet {{amount}} kr weniger, und die Strafe verschwindet aus der Liste. Bereits bezahltes Geld bleibt in der Kasse.",
-    "setGoal": "Sparziel setzen"
+    "setGoal": "Sparziel setzen",
+    "owesLine": "schuldet {{amount}} kr",
+    "fined": "Strafen",
+    "paidShort": "Bezahlt",
+    "owesShort": "Schuldet",
+    "allFines": "Alle Strafen",
+    "playerNoFines": "Keine Strafen. Respekt.",
+    "removeFineTitle": "Diese Strafe entfernen?",
+    "loadFailed": "Laden fehlgeschlagen. Tippe, um es erneut zu versuchen.",
+    "owesThing": "schuldet {{what}}",
+    "left": "{{number}} offen",
+    "isDone": "Erledigt",
+    "markDone": "Als erledigt markieren",
+    "notDone": "Doch nicht erledigt",
+    "removeThingBody": "Sie verschwindet aus den Strafen von {{name}} und zählt nicht mehr."
   },
   "todo": {
     "title": "Zu tun",
@@ -318,7 +334,9 @@
     "deleteFailedBody": "Prüfe deine Verbindung und versuche es noch einmal.",
     "blocked": "Blockierte Mitspieler",
     "unblock": "{{name}} nicht mehr blockieren",
-    "privacy": "Datenschutz und Nutzungsbedingungen"
+    "privacy": "Datenschutz und Nutzungsbedingungen",
+    "squadNumber": "Rückennummer",
+    "squadNumberBody": "Steht neben deinem Namen, wenn Strafen verteilt werden. Leer lassen, um sie zu entfernen."
   },
   "pay": {
     "title": "Strafe zahlen",
@@ -447,7 +465,17 @@
     "block": "Blockieren",
     "blockName": "{{name}} blockieren",
     "blockTitle": "{{name}} blockieren?",
-    "blockBody": "Du siehst keine Nachrichten und Abstimmungen dieser Person mehr. Sie erfährt nichts davon und bleibt im Team."
+    "blockBody": "Du siehst keine Nachrichten und Abstimmungen dieser Person mehr. Sie erfährt nichts davon und bleibt im Team.",
+    "video": "Video",
+    "reactions": "Reaktionen",
+    "tapToRemove": "Zum Entfernen tippen",
+    "videoUpdateTitle": "Zum Ansehen aktualisieren",
+    "videoUpdateBody": "Für Videos brauchst du die neueste Version von Lounge aus dem App Store.",
+    "videoUpdate": "App Store öffnen",
+    "chooseMedia": "Foto oder Video auswählen",
+    "videoLongTitle": "Das Video ist zu lang",
+    "videoLongBody": "Videos dürfen höchstens {{secs}} Sekunden lang sein. Wähle es noch einmal aus, um es zu kürzen.",
+    "videoTrim": "Video kürzen"
   },
   "fineForm": {
     "newTitle": "Neue Strafe",
@@ -464,7 +492,11 @@
     "goalPlaceholder": "Wofür spart ihr? Z. B. Weihnachtsfeier",
     "goalNote": "Alle sehen, wie nah die Kasse dran ist.",
     "goalRemove": "Ziel entfernen",
-    "goalRemoveBody": "Das Geld bleibt in der Kasse. Nur das Ziel verschwindet."
+    "goalRemoveBody": "Das Geld bleibt in der Kasse. Nur das Ziel verschwindet.",
+    "unitPushups": "Liegestütze",
+    "unitOther": "Etwas anderes",
+    "unitPlaceholder": "Z. B. Waffeln",
+    "unitShots": "Shots"
   },
   "matchForm": {
     "newTitle": "Neues Spiel",

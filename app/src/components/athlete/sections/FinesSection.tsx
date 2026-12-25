@@ -4,12 +4,15 @@
  * Data comes from `useFineBox`; see that file for what each number means.
  * "Give a fine" opens `GiveFineScreen` as a sheet, where the fine list is
  * also edited. The botsjef's other tools live where the thing they change is:
- * - **Record a payment**: tap a player on the leaderboard, or "Register
- *   payment" on the manager card (a list of who owes). One prompt, pre-filled
- *   with what they owe, so a full payment is one tap.
- * - **Undo a fine**: hold it in Recent fines. Tapping still reacts.
+ * - **Record a payment**: "Register payment" on the manager card (a list of
+ *   who owes), or on a player's page.
+ * - **Remove a fine**: tap it, and the button is on its sheet (FineDetail).
  * - **The pot goal**: tap the pot.
  * Season resets are not built yet.
+ *
+ * **The leaderboard is also the player list**: the whole team is in it, players
+ * without a fine last, and tapping anyone opens PlayerFinesScreen. What each one
+ * still owes is shown to the whole squad, on purpose.
  *
  * Design notes:
  * - Cards follow the rest of the app: opaque `SURFACE` fills, `RADIUS.lg`, the
@@ -40,9 +43,10 @@ import haptics from '../../../utils/haptics';
 import { SURFACE, TEXT, RADIUS } from '../../../utils/tokens';
 import { DISPLAY_FONT, THIN_FONT, LIGHT_FONT, UI_FONT, UI_FONT_REGULAR, FLOURISH_FONT } from '../../../utils/type';
 import { useAuth } from '../../../context/AuthContext';
-import { useFineBox, notifyFineBoxChanged, REACTIONS, type Reaction, type FineBox } from '../useFineBox';
+import { useFineBox, notifyFineBoxChanged, REACTIONS, type Reaction, type FineBox, type FeedItem, type PlayerRow } from '../useFineBox';
+import { recordPayment } from '../recordPayment';
 import { Ionicons } from '@expo/vector-icons';
-import { weekdayShort, dayMonth } from '../../../utils/format';
+import { weekdayShort, dayMonth, kr, firstName, priceText, capital } from '../../../utils/format';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { AthleteStackParamList } from '../../../navigation/RootNavigator';
@@ -102,6 +106,8 @@ export default function FinesSection({ isActive }: { isActive?: boolean }) {
 
   // The leaderboard past the podium is capped until asked for — see RANKS_SHOWN.
   const [allRanks, setAllRanks] = useState(false);
+  /** Which leaderboard: null is kr, otherwise the team's word for the thing. */
+  const [boardUnit, setBoardUnit] = useState<string | null>(null);
 
   // Which fine has its picker open. One at a time, like a context menu.
   const [picking, setPicking] = useState<string | null>(null);
@@ -118,36 +124,6 @@ export default function FinesSection({ isActive }: { isActive?: boolean }) {
     setRefreshing(false);
   }, [reload]);
 
-  /**
-   * The botsjef records money that came in outside "I've paid" — cash, or a
-   * Vipps nobody marked. Pre-filled with the whole debt: that is the usual case.
-   */
-  const recordPayment = (id: string, name: string) => {
-    const owed = box.debts?.find(d => d.id === id)?.owed ?? 0;
-    haptics.soft();
-    Alert.prompt(
-      t('fines.recordTitle', { name: firstName(name) }),
-      owed > 0 ? t('fines.recordBody', { amount: kr(owed) }) : t('fines.recordBodyNone'),
-      [
-        { text: t('common.cancel'), style: 'cancel' },
-        {
-          text: t('fines.save'),
-          onPress: async (value?: string) => {
-            const amount = parseInt((value ?? '').replace(/\D/g, ''), 10) || 0;
-            if (amount <= 0) return;
-            const { error } = await supabase.rpc('record_fine_payment', { p_athlete_id: id, p_amount: amount });
-            if (error) { haptics.error(); Alert.alert(t('pay.failed'), error.message); return; }
-            haptics.success();
-            notifyFineBoxChanged();
-          },
-        },
-      ],
-      'plain-text',
-      owed > 0 ? String(owed) : '',
-      'number-pad',
-    );
-  };
-
   /** "Register payment" on the manager card: pick who, from those who owe. */
   const pickPayer = () => {
     const debts = box.debts ?? [];
@@ -159,30 +135,39 @@ export default function FinesSection({ isActive }: { isActive?: boolean }) {
         options: [...shown.map(d => `${d.name}  ·  ${kr(d.owed)} kr`), t('common.cancel')],
         cancelButtonIndex: shown.length,
       },
-      i => { if (i < shown.length) recordPayment(shown[i].id, shown[i].name); },
+      i => { if (i < shown.length) recordPayment(t, shown[i]); },
     );
   };
 
-  /** Hold a fine in the feed: the botsjef can take it back. Says what that does. */
-  const undoFine = (f: { id: string; who: string; what: string; amount: number }) => {
-    haptics.medium();
-    ActionSheetIOS.showActionSheetWithOptions(
-      {
-        title: `${f.who} · ${f.what}`,
-        message: t('fines.removeFineBody', { name: firstName(f.who), amount: kr(f.amount) }),
-        options: [t('fines.removeFine'), t('common.cancel')],
-        destructiveButtonIndex: 0,
-        cancelButtonIndex: 1,
+  const openPlayer = (p: PlayerRow) => navigation.navigate('PlayerFines', { id: p.id, name: p.name });
+
+  const openFine = (f: FeedItem) => {
+    if (picking) { setPicking(null); return; }
+    haptics.soft();
+    navigation.navigate('FineDetail', {
+      canRemove: box.isFineManager,
+      fine: {
+        id: f.id, who: f.who, what: f.what, amount: f.amount, note: f.note,
+        createdAt: f.createdAt, ruleId: f.ruleId ?? f.id, color: f.color ?? null,
+        unit: f.unit ?? null, quantity: f.quantity ?? null, doneAt: f.doneAt ?? null,
       },
-      async i => {
-        if (i !== 0) return;
-        const { error } = await supabase.rpc('void_fine', { p_fine_id: f.id });
-        if (error) { haptics.error(); Alert.alert(t('pay.failed'), error.message); return; }
-        haptics.success();
-        notifyFineBoxChanged();
-      },
-    );
+    });
   };
+
+  // kr first, then one leaderboard per thing the team has fined in. They are
+  // never added together: 50 kr and 2 cakes have no sum.
+  const boards = box.boards ?? [];
+  const board = boards.find(b => b.unit === boardUnit) ?? null;
+  const unit = board?.unit ?? t('common.kr');
+  const rows = board?.rows ?? box.leaderboard;
+
+  const owesLine = (p: PlayerRow) => {
+    if (!p.owed) return null;
+    return board
+      ? t('fines.owesThing', { what: `${p.owed} ${board.unit}` })
+      : t('fines.owesLine', { amount: kr(p.owed) });
+  };
+
 
   const editGoal = () => {
     haptics.soft();
@@ -190,17 +175,18 @@ export default function FinesSection({ isActive }: { isActive?: boolean }) {
   };
 
   const goalPct = box.goal ? Math.min(1, box.total / box.goal.amount) : 0;
-  const podium = box.leaderboard.slice(0, 3);
-  /** Ranks 4 and down: all of them, or the first few. */
-  const ranks = box.leaderboard.slice(3, allRanks ? undefined : RANKS_SHOWN);
-  const hidden = box.leaderboard.length - 3 - ranks.length;
+  // Only players with fines get a step on it; the rest of the team follows below.
+  const podium = rows.slice(0, 3).filter(p => p.amount > 0);
+  /** Everyone below the podium: all of them, or the first few. */
+  const ranks = rows.slice(podium.length, allRanks ? undefined : RANKS_SHOWN);
+  const hidden = rows.length - podium.length - ranks.length;
   /**
    * Your own row, pinned under the cut when the list is folded past you. The
    * question a collapsed table always raises is "where am I", and scrolling a
    * squad to find out is the chore the cap exists to avoid.
    */
-  const myRank = box.leaderboard.findIndex(p => p.id === profile?.id);
-  const me = myRank >= RANKS_SHOWN && !allRanks ? box.leaderboard[myRank] : null;
+  const myRank = rows.findIndex(p => p.id === profile?.id);
+  const me = myRank >= RANKS_SHOWN && !allRanks ? rows[myRank] : null;
 
   const chromeText = kr(box.total);
   const chromeX = chromeLayout(chromeText, CARD_W - 36);
@@ -303,6 +289,18 @@ export default function FinesSection({ isActive }: { isActive?: boolean }) {
                 <Text style={styles.figure} allowFontScaling={false}>{kr(box.owed)}</Text>
                 <Text style={styles.figureUnit} allowFontScaling={false}>kr</Text>
               </View>
+              {/* Not kr, so not in the figure. Tapping shows which fines they are. */}
+              {(box.myThings ?? []).length > 0 && profile && (
+                <PressableScale
+                  scaleTo={0.97}
+                  haptic="soft"
+                  onPress={() => navigation.navigate('PlayerFines', { id: profile.id, name: profile.full_name })}
+                >
+                  <Text style={styles.things}>
+                    {(box.myThings ?? []).map(x => `+ ${x.count} ${x.unit}`).join('\n')}
+                  </Text>
+                </PressableScale>
+              )}
               {/* Nothing owed, nothing to pay — the button would be a dead end. */}
               {box.owed > 0 && (
                 <PressableScale
@@ -327,11 +325,34 @@ export default function FinesSection({ isActive }: { isActive?: boolean }) {
           {/* Podium: three columns of different heights, then the rest as a list. */}
           <Animated.View style={styles.card} layout={LinearTransition.duration(260)}>
             <Text style={styles.label}>{t('fines.leaderboard')}</Text>
+            {boards.length > 0 && (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={styles.boards}
+                contentContainerStyle={styles.boardsRow}
+              >
+                {[null, ...boards.map(b => b.unit)].map(u => {
+                  const on = u === (board?.unit ?? null);
+                  return (
+                    <PressableScale
+                      key={u ?? 'kr'}
+                      style={[styles.boardChip, on && styles.boardChipOn]}
+                      scaleTo={0.95}
+                      haptic="none"
+                      onPress={() => { haptics.selection(); setBoardUnit(u); }}
+                    >
+                      <Text style={[styles.boardText, on && styles.boardTextOn]}>{u ? capital(u) : t('common.kr')}</Text>
+                    </PressableScale>
+                  );
+                })}
+              </ScrollView>
+            )}
 
             {podium.length === 0 ? (
               <Text style={styles.emptyText}>{t('fines.nobodyFined')}</Text>
             ) : (
-              <View style={styles.podium}>
+              <Animated.View key={unit} entering={FadeIn.duration(200)} style={styles.podium}>
                 {[1, 0, 2].map(rank => {
                   const p = podium[rank];
                   if (!p) return <View key={rank} style={styles.podiumCol} />;
@@ -341,11 +362,11 @@ export default function FinesSection({ isActive }: { isActive?: boolean }) {
                       key={p.id}
                       style={styles.podiumCol}
                       scaleTo={0.96}
-                      haptic="none"
-                      disabled={!box.isFineManager}
-                      onPress={() => recordPayment(p.id, p.name)}
+                      haptic="soft"
+                      onPress={() => openPlayer(p)}
                     >
                       <Text style={styles.podiumName} numberOfLines={1}>{firstName(p.name)}</Text>
+                      {p.owed ? <Text style={styles.owes} numberOfLines={1}>{owesLine(p)}</Text> : null}
                       <Text style={styles.podiumAmount} allowFontScaling={false}>{kr(p.amount)}</Text>
                       <View style={[styles.podiumBlock, { height, backgroundColor: MEDAL[rank] }]}>
                         <Text style={styles.podiumRank} allowFontScaling={false}>{rank + 1}</Text>
@@ -353,38 +374,28 @@ export default function FinesSection({ isActive }: { isActive?: boolean }) {
                     </PressableScale>
                   );
                 })}
-              </View>
+              </Animated.View>
             )}
 
             {ranks.map((p, i) => (
-              <Animated.View key={p.id} entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)}>
-                <PressableScale
-                  style={styles.rankRow}
-                  scaleTo={0.98}
-                  haptic="none"
-                  disabled={!box.isFineManager}
-                  onPress={() => recordPayment(p.id, p.name)}
-                >
-                  <Text style={styles.rankNum} allowFontScaling={false}>{i + 4}</Text>
-                  <Text style={styles.rankName} numberOfLines={1}>{p.name}</Text>
-                  <Text style={styles.rankAmount} allowFontScaling={false}>{kr(p.amount)} kr</Text>
-                </PressableScale>
+              <Animated.View key={`${unit}:${p.id}`} entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)}>
+                <PlayerLine
+                  player={p}
+                  unit={unit}
+                  rank={podium.length + i + 1}
+                  owes={owesLine(p)}
+                  onPress={() => openPlayer(p)}
+                />
               </Animated.View>
             ))}
 
             {me ? (
-              <Animated.View
-                style={[styles.rankRow, styles.myRankRow]}
-                entering={FadeIn.duration(180)}
-                exiting={FadeOut.duration(120)}
-              >
-                <Text style={styles.rankNum} allowFontScaling={false}>{myRank + 1}</Text>
-                <Text style={[styles.rankName, styles.myRankName]} numberOfLines={1}>{me.name}</Text>
-                <Text style={styles.rankAmount} allowFontScaling={false}>{kr(me.amount)} kr</Text>
+              <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)}>
+                <PlayerLine player={me} unit={unit} rank={myRank + 1} owes={owesLine(me)} mine onPress={() => openPlayer(me)} />
               </Animated.View>
             ) : null}
 
-            {hidden > 0 || allRanks ? (
+            {hidden > 0 || (allRanks && rows.length > RANKS_SHOWN) ? (
               <PressableScale
                 style={styles.moreBtn}
                 scaleTo={0.97}
@@ -419,18 +430,18 @@ export default function FinesSection({ isActive }: { isActive?: boolean }) {
                 scaleTo={0.985}
                 dim={false}
                 haptic="none"
-                onPress={() => setPicking(picking === f.id ? null : f.id)}
-                onLongPress={() => (box.isFineManager ? undoFine(f) : setPicking(f.id))}
+                onPress={() => openFine(f)}
+                onLongPress={() => { haptics.medium(); setPicking(f.id); }}
               >
                 <View style={styles.fineTop}>
                   <View style={styles.fineWho}>
                     <Text style={styles.fineName} numberOfLines={1}>{f.who}</Text>
                     <Text style={styles.fineWhat} numberOfLines={1}>
-                      {f.what}{f.note ? `  ·  ${f.note}` : ''}
+                      {[f.what, f.doneAt ? t('fines.isDone') : null, f.note].filter(Boolean).join('  ·  ')}
                     </Text>
                   </View>
                   <View style={styles.fineRight}>
-                    <Text style={styles.fineAmount} allowFontScaling={false}>{kr(f.amount)} kr</Text>
+                    <Text style={styles.fineAmount} allowFontScaling={false}>{priceText(f)}</Text>
                     <Text style={styles.fineWhen}>{when(f.createdAt)}</Text>
                   </View>
                 </View>
@@ -493,6 +504,23 @@ export default function FinesSection({ isActive }: { isActive?: boolean }) {
         )}
       </Reveal>
     </View>
+  );
+}
+
+/** One player below the podium. Someone with no fines has no rank to show. */
+function PlayerLine({ player, unit, rank, owes, mine, onPress }: {
+  player: PlayerRow; unit: string; rank: number; owes: string | null; mine?: boolean; onPress: () => void;
+}) {
+  return (
+    <PressableScale style={[styles.rankRow, mine && styles.myRankRow]} scaleTo={0.98} haptic="soft" onPress={onPress}>
+      <Text style={styles.rankNum} allowFontScaling={false}>{player.amount > 0 ? rank : '–'}</Text>
+      <View style={styles.rankWho}>
+        <Text style={[styles.rankName, mine && styles.myRankName]} numberOfLines={1}>{player.name}</Text>
+        {owes ? <Text style={styles.owes} numberOfLines={1}>{owes}</Text> : null}
+      </View>
+      <Text style={styles.rankAmount} allowFontScaling={false}>{kr(player.amount)} {unit}</Text>
+      <Ionicons name="chevron-forward" size={14} color={TEXT.faint} />
+    </PressableScale>
   );
 }
 
@@ -629,15 +657,6 @@ function when(iso: string): string {
   return dayMonth(d);
 }
 
-/** 6450 → "6 450". Norwegian grouping, which is a space. */
-function kr(n: number): string {
-  return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-}
-
-function firstName(full: string): string {
-  return full.split(' ')[0];
-}
-
 const styles = StyleSheet.create({
   root: { flex: 1, paddingTop: 4 },
   // Schedule's header, so section titles line up across tabs.
@@ -698,6 +717,16 @@ const styles = StyleSheet.create({
   goalRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 7 },
   goalLabel: { fontFamily: UI_FONT_REGULAR, fontSize: 13, color: TEXT.secondary },
 
+  things: { fontFamily: UI_FONT, fontSize: 15, lineHeight: 21, color: TEXT.primary, marginTop: 4 },
+  boards: { marginTop: 12, marginHorizontal: -18 },
+  boardsRow: { gap: 8, paddingHorizontal: 18 },
+  boardChip: {
+    height: 34, paddingHorizontal: 16, borderRadius: RADIUS.pill,
+    backgroundColor: SURFACE.active, justifyContent: 'center',
+  },
+  boardChipOn: { backgroundColor: TEXT.primary },
+  boardText: { fontFamily: UI_FONT, fontSize: 13, color: TEXT.secondary },
+  boardTextOn: { color: SURFACE.base },
   podium: { flexDirection: 'row', alignItems: 'flex-end', gap: GAP, marginTop: 16, marginBottom: 6 },
   podiumCol: { flex: 1, alignItems: 'center' },
   podiumName: { fontFamily: UI_FONT, fontSize: 13, color: TEXT.primary },
@@ -720,7 +749,9 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
   },
   rankNum: { fontFamily: UI_FONT_REGULAR, fontSize: 13, color: TEXT.tertiary, width: 18 },
-  rankName: { fontFamily: UI_FONT_REGULAR, fontSize: 15, color: TEXT.primary, flex: 1 },
+  rankName: { fontFamily: UI_FONT_REGULAR, fontSize: 15, color: TEXT.primary },
+  rankWho: { flex: 1 },
+  owes: { fontFamily: UI_FONT_REGULAR, fontSize: 12, color: TEXT.secondary, marginTop: 1 },
   rankAmount: { fontFamily: UI_FONT_REGULAR, fontSize: 15, color: TEXT.secondary },
   /**
    * You, when the cut is above you. Drawn the way everything "current" is in

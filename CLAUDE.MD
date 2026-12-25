@@ -197,7 +197,7 @@ clears the Vipps number, since it was the old botsjef's phone). Players are chec
 > **RLS cannot restrict columns.** The `Users can update own profile` policy once let any
 > athlete run `update profiles set role='staff'` on themselves. Column-level privileges are
 > the fix: `authenticated` holds UPDATE on only `full_name, avatar_url, language,
-> push_token`. **Any new privileged column on `profiles` is protected by default — never
+> push_token, squad_number`. **Any new privileged column on `profiles` is protected by default — never
 > add it to that grant.**
 
 > **The same trap applies to reads on `clubs`** (fixed by
@@ -301,8 +301,18 @@ per match via `matches.reminded_at`; a changed kick-off resets it). Times are Eu
   `reply:reply_to(...)`; `messages!reply_to` returns the replies *to* it instead.
 - **"@"** lists teammates. A mention is plain text, read by `utils/mentions.ts` both when sent
   and when drawn; the server keeps only active teammates in `messages.mentions`.
-- Mentions and replies change the notification's title, and **respect mute**. Reactions send
-  no notification.
+- **Tap the emoji under a message** → `ReactionsScreen`: who gave which. Tapping your own there
+  takes it back.
+- Mentions and replies change the notification's title, and **respect mute**. A reaction notifies
+  only the person who wrote the message (`push_on_reaction`): not when muted or blocked, and not
+  again when someone swaps their emoji.
+- **Videos** (`chatVideo.ts`): 30 s at most, 960×540, up to about 20 MB,
+  in the private `chat-videos` bucket. A video message is a photo message (its still, in
+  `image_path`) with `video_path` on top, so older apps show the still. Photos and
+  videos share one library (the fast picker); only a video that is too long opens Apple's
+  trimmer, whose old picker takes twice as long to open. **App Store version 1.1.0
+  has no video player**: never import `expo-video` at the top of a file that phones get as an
+  update; check `canVideo`, then `require`.
 
 ### App Store safety (`20261222100000_app_store_safety.sql`)
 
@@ -322,7 +332,7 @@ per match via `matches.reminded_at`; a changed kick-off resets it). Times are Eu
 
 | Table | Purpose |
 |---|---|
-| `profiles` | Extends `auth.users`. `role`, `club_id`, `language`, `push_token`, `avatar_url`, `is_club_manager`, `removed_at`, `squad_number` (nullable; not in the self-update grant, no UI yet) |
+| `profiles` | Extends `auth.users`. `role`, `club_id`, `language`, `push_token`, `avatar_url`, `is_club_manager`, `removed_at`, `squad_number` (nullable, 1–2 digits; optional at sign-up, changed from the avatar menu) |
 | `clubs` | Today effectively = one team. `name`, `sport`, `invite_code` + `staff_invite_code`, `primary_color`, `fine_manager_id`, provider link (`external_*`) |
 | `fine_seasons` / `fine_rules` / `fines` / `fine_payments` / `fine_reactions` | The fine box. **Players only** — staff can read none of it; staff only pick the fine manager (`set_fine_manager`). See `supabase/fine_box.sql` |
 | `events` | `type`, `title`, `event_date`, `end_date`, `location`, `description`, `pdf_url`, `line_items` |
@@ -374,7 +384,7 @@ Home · Schedule · Chat · Activities · Fines.
 |---|---|---|
 | Home | `HomeSection` | Next match + next up / today / to do / fines. **`ThisWeekSection` is dead code** — delete it rather than edit it |
 | Schedule | `ScheduleSection` | Month pager of day cards; tap a day to reveal its events; event detail sheet |
-| Fines | `FinesSection` | The fine box (botkasse), live via `useFineBox`. Leaderboard is a podium plus ranks 4–`RANKS_SHOWN` (7), the rest behind "Vis alle", with your own row pinned when the cut falls above you |
+| Fines | `FinesSection` | The fine box (botkasse), live via `useFineBox`. Leaderboard is a podium plus ranks 4–`RANKS_SHOWN` (7), the rest behind "Vis alle", with your own row pinned when the cut falls above you. It is also the player list: everyone is in it, players without a fine last, and what each still owes is shown to the whole squad (decided 25 Dec 2026) |
 
 **Give a fine** (`GiveFineScreen`, page sheet) is two sliding pages. Tapping a fine card
 goes straight to the players — there is no "next" button and no selected state, and every
@@ -382,6 +392,20 @@ card is filled with its fine's `quiet` colour (`matteAccent().quiet`, half way b
 plain card; tune with `QUIET_MIX`). Players are listed by squad number. The write is
 `give_fine(rule, players[], note)`, which checks on the server that the caller is the fine
 manager.
+
+**A player's fines** (`PlayerFinesScreen`, page sheet) opens from the leaderboard, for anyone.
+The botsjef also gives a fine and registers a payment there. **Tapping a fine** anywhere opens
+`FineDetailScreen`, where the botsjef removes it (`void_fine`); holding one in the feed reacts.
+Removing a paid fine leaves the money as credit towards the next one.
+
+**A fine can cost something other than kr** (`fines.unit` + `quantity`, and the same on
+`fine_rules`; `20261225120000_fine_units.sql`): cakes, push-ups, whatever the botsjef types.
+Such a fine has **`amount = 0`**, so every sum of `amount` stays money, also on phones with an
+older version. Never add the two together. Draw a fine's cost with `priceText()`, never
+`amount` + "kr". Each word gets its own leaderboard, and the botsjef settles it with "Mark as
+done" (`set_fine_done`), not a payment. The ready-made choices are
+kr, push-ups and shots. Shots is Magne's call, and a risk at App Store review (1.4.3, players can
+be 13): keep it out of App Store pictures and text, and remove it if Apple objects.
 
 **Pay** (`PayFineScreen`): Vipps is **not connected** yet, and the screen says so rather than
 pretending. **Wheels** (`WheelsScreen`, `WheelEditorScreen`, `SpinWheelScreen`) are a

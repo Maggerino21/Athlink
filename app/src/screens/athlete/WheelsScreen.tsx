@@ -146,7 +146,9 @@ export default function WheelsScreen({ navigation }: Props) {
               const on = picked.has(p.id);
               return (
                 <PressableScale key={p.id} style={[styles.player, on && styles.playerOn]} scaleTo={0.98} haptic="none" onPress={() => toggle(p.id)}>
-                  <Text style={[styles.number, on && styles.onText]}>{p.number ?? '–'}</Text>
+                  {(players ?? []).some(x => x.number !== null) && (
+                    <Text style={[styles.number, on && styles.onText]}>{p.number ?? '–'}</Text>
+                  )}
                   <Text style={[styles.playerName, on && styles.onText]} numberOfLines={1}>{p.name}</Text>
                   {on && <Ionicons name="checkmark" size={18} color={SURFACE.base} />}
                 </PressableScale>

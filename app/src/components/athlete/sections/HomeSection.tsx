@@ -107,6 +107,7 @@ export default function HomeSection({ isActive, onOpenFines }: { isActive?: bool
   // What you owe the box. Its own load and cache too, so Home never waits on
   // it — the card says nothing until the number is real.
   const { box: fineBox } = useFineBox(isActive);
+  const owedThing = fineBox.owed === 0 ? fineBox.myThings?.[0] : undefined;
   // Open polls you have not voted in. The To do tile (parked staff tasks and
   // feedback) gave way to this; Schedule still shows tasks on their day.
   const polls = usePolls(isActive);
@@ -272,8 +273,9 @@ export default function HomeSection({ isActive, onOpenFines }: { isActive?: bool
               <Box
                 style={styles.boxShort}
                 label={t('home.fines')}
-                figure={fineBox.loaded ? String(fineBox.owed) : '—'}
-                unit={fineBox.loaded ? t('common.kr') : undefined}
+                // Kr first. Owing only cakes should not read as owing nothing.
+                figure={!fineBox.loaded ? '—' : String(owedThing?.count ?? fineBox.owed)}
+                unit={!fineBox.loaded ? undefined : owedThing?.unit ?? t('common.kr')}
                 size={30}
                 onPress={onOpenFines}
               />

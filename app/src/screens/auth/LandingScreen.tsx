@@ -296,6 +296,7 @@ function SignupSheet({
   // Whatever the phone's own language resolved to at launch — see i18n/index.
   const [language, setLanguage] = useState<string>(i18n.language);
   const [fullName, setFullName]     = useState('');
+  const [squadNumber, setSquadNumber] = useState('');
   const [email, setEmail]           = useState('');
   const [password, setPassword]     = useState('');
   const [inviteCode, setInviteCode] = useState('');
@@ -360,6 +361,7 @@ function SignupSheet({
           // No `role` here on purpose: handle_new_user derives it from the
           // action (start a team / which code matched). Client data is untrusted.
           full_name: fullName.trim(),
+          ...(squadNumber ? { squad_number: squadNumber } : {}),
           language,
           ...(mode === 'join'
             ? { invite_code: inviteCode.trim().toUpperCase() }
@@ -485,6 +487,10 @@ function SignupSheet({
 
       <GlassInput label={t('signup.fullName')} value={fullName} onChangeText={setFullName}
         placeholder={t('signup.fullNamePlaceholder')} textContentType="name" autoCapitalize="words" />
+      <View style={{ height: 12 }} />
+      <GlassInput label={t('signup.squadNumber')} value={squadNumber}
+        onChangeText={v => setSquadNumber(v.replace(/\D/g, '').slice(0, 2))}
+        placeholder={t('signup.squadNumberPlaceholder')} keyboardType="number-pad" />
       <View style={{ height: 12 }} />
       <GlassInput label={t('signup.email')} value={email} onChangeText={setEmail}
         placeholder={t('signup.emailPlaceholder')} keyboardType="email-address" textContentType="emailAddress" />

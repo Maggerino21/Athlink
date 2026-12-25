@@ -70,7 +70,9 @@
     "legalPrefix": "Al registrarte aceptas las",
     "legalTerms": "condiciones",
     "legalAnd": "y la",
-    "legalPrivacy": "política de privacidad"
+    "legalPrivacy": "política de privacidad",
+    "squadNumber": "Dorsal (opcional)",
+    "squadNumberPlaceholder": "P. ej. 10"
   },
   "language": {
     "label": "Idioma",
@@ -249,7 +251,21 @@
     "recordBodyNone": "Ahora no debe nada. ¿Cuánto ha entrado?",
     "removeFine": "Quitar la multa",
     "removeFineBody": "{{name}} debe {{amount}} kr menos, y la multa sale de la lista. El dinero ya pagado se queda en el bote.",
-    "setGoal": "Poner un objetivo"
+    "setGoal": "Poner un objetivo",
+    "owesLine": "debe {{amount}} kr",
+    "fined": "Multas",
+    "paidShort": "Pagado",
+    "owesShort": "Debe",
+    "allFines": "Todas las multas",
+    "playerNoFines": "Sin multas. Impresionante.",
+    "removeFineTitle": "¿Quitar esta multa?",
+    "loadFailed": "No se pudo cargar. Toca para reintentar.",
+    "owesThing": "debe {{what}}",
+    "left": "Quedan {{number}}",
+    "isDone": "Hecho",
+    "markDone": "Marcar como hecho",
+    "notDone": "Al final no está hecho",
+    "removeThingBody": "Sale de las multas de {{name}} y ya no cuenta."
   },
   "todo": {
     "title": "Por hacer",
@@ -318,7 +334,9 @@
     "deleteFailedBody": "Comprueba tu conexión e inténtalo de nuevo.",
     "blocked": "Compañeros bloqueados",
     "unblock": "Desbloquear a {{name}}",
-    "privacy": "Privacidad y condiciones"
+    "privacy": "Privacidad y condiciones",
+    "squadNumber": "Dorsal",
+    "squadNumberBody": "Aparece junto a tu nombre al poner multas. Déjalo vacío para quitarlo."
   },
   "pay": {
     "title": "Pagar una multa",
@@ -447,7 +465,17 @@
     "block": "Bloquear",
     "blockName": "Bloquear a {{name}}",
     "blockTitle": "¿Bloquear a {{name}}?",
-    "blockBody": "No verás sus mensajes ni sus votaciones. No recibe ningún aviso y sigue en el equipo."
+    "blockBody": "No verás sus mensajes ni sus votaciones. No recibe ningún aviso y sigue en el equipo.",
+    "video": "Vídeo",
+    "reactions": "Reacciones",
+    "tapToRemove": "Toca para quitarla",
+    "videoUpdateTitle": "Actualiza para verlo",
+    "videoUpdateBody": "Para ver vídeos necesitas la última versión de Lounge del App Store.",
+    "videoUpdate": "Abrir App Store",
+    "chooseMedia": "Elegir foto o vídeo",
+    "videoLongTitle": "El vídeo es demasiado largo",
+    "videoLongBody": "Los vídeos pueden durar {{secs}} segundos como máximo. Elígelo otra vez para recortarlo.",
+    "videoTrim": "Recortar vídeo"
   },
   "fineForm": {
     "newTitle": "Nueva multa",
@@ -464,7 +492,11 @@
     "goalPlaceholder": "¿Para qué ahorráis? P. ej. Cena de Navidad",
     "goalNote": "Todos ven lo cerca que está el bote.",
     "goalRemove": "Quitar el objetivo",
-    "goalRemoveBody": "El dinero se queda en el bote. Solo se va el objetivo."
+    "goalRemoveBody": "El dinero se queda en el bote. Solo se va el objetivo.",
+    "unitPushups": "flexiones",
+    "unitOther": "Otra cosa",
+    "unitPlaceholder": "P. ej. gofres",
+    "unitShots": "chupitos"
   },
   "matchForm": {
     "newTitle": "Nuevo partido",

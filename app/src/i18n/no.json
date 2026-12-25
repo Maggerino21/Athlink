@@ -70,7 +70,9 @@
     "legalPrefix": "Ved å registrere deg godtar du",
     "legalTerms": "vilkårene",
     "legalAnd": "og",
-    "legalPrivacy": "personvernerklæringen"
+    "legalPrivacy": "personvernerklæringen",
+    "squadNumber": "Draktnummer (valgfritt)",
+    "squadNumberPlaceholder": "F.eks. 10"
   },
   "language": {
     "label": "Språk",
@@ -249,7 +251,21 @@
     "recordBodyNone": "Skylder ikke noe nå. Hvor mye kom inn?",
     "removeFine": "Fjern boten",
     "removeFineBody": "{{name}} skylder {{amount}} kr mindre, og boten forsvinner fra lista. Penger som alt er betalt, blir i kassa.",
-    "setGoal": "Sett et sparemål"
+    "setGoal": "Sett et sparemål",
+    "owesLine": "skylder {{amount}} kr",
+    "fined": "Bøter",
+    "paidShort": "Betalt",
+    "owesShort": "Skylder",
+    "allFines": "Alle bøter",
+    "playerNoFines": "Ingen bøter. Imponerende.",
+    "removeFineTitle": "Fjerne denne boten?",
+    "loadFailed": "Fikk ikke lastet. Trykk for å prøve igjen.",
+    "owesThing": "skylder {{what}}",
+    "left": "{{number}} igjen",
+    "isDone": "Gjort",
+    "markDone": "Merk som gjort",
+    "notDone": "Ikke gjort likevel",
+    "removeThingBody": "Den forsvinner fra bøtene til {{name}} og teller ikke lenger."
   },
   "todo": {
     "title": "Å gjøre",
@@ -318,7 +334,9 @@
     "deleteFailedBody": "Sjekk nettet og prøv igjen.",
     "blocked": "Blokkerte lagkamerater",
     "unblock": "Opphev blokkering av {{name}}",
-    "privacy": "Personvern og vilkår"
+    "privacy": "Personvern og vilkår",
+    "squadNumber": "Draktnummer",
+    "squadNumberBody": "Vises ved navnet ditt når bøter deles ut. La det stå tomt for å fjerne det."
   },
   "pay": {
     "title": "Betal bot",
@@ -447,7 +465,17 @@
     "block": "Blokker",
     "blockName": "Blokker {{name}}",
     "blockTitle": "Blokkere {{name}}?",
-    "blockBody": "Du ser ikke meldingene eller avstemningene deres. De får ikke beskjed, og er fortsatt med på laget."
+    "blockBody": "Du ser ikke meldingene eller avstemningene deres. De får ikke beskjed, og er fortsatt med på laget.",
+    "video": "Video",
+    "reactions": "Reaksjoner",
+    "tapToRemove": "Trykk for å fjerne",
+    "videoUpdateTitle": "Oppdater for å se videoen",
+    "videoUpdateBody": "Videoer trenger den nyeste versjonen av Lounge fra App Store.",
+    "videoUpdate": "Åpne App Store",
+    "chooseMedia": "Velg bilde eller video",
+    "videoLongTitle": "Videoen er for lang",
+    "videoLongBody": "Videoer kan vare i høyst {{secs}} sekunder. Velg den på nytt for å klippe den.",
+    "videoTrim": "Klipp video"
   },
   "fineForm": {
     "newTitle": "Ny bot",
@@ -464,7 +492,11 @@
     "goalPlaceholder": "Hva sparer dere til? F.eks. Juleavslutning",
     "goalNote": "Alle ser hvor nær kassa er.",
     "goalRemove": "Fjern sparemålet",
-    "goalRemoveBody": "Pengene blir i kassa. Bare målet forsvinner."
+    "goalRemoveBody": "Pengene blir i kassa. Bare målet forsvinner.",
+    "unitPushups": "armhevinger",
+    "unitOther": "Noe annet",
+    "unitPlaceholder": "F.eks. vafler",
+    "unitShots": "shots"
   },
   "matchForm": {
     "newTitle": "Ny kamp",

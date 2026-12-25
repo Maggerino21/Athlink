@@ -22,6 +22,8 @@
  *
  * - **Replies** carry a copy of the message they answer, read from that row by
  *   the server; removing the original empties the quotes here too.
+ * - **Videos** are a photo message (the still, in `image`) with a `video` on
+ *   top, so a phone that cannot play one still shows something.
  * - **Mentions** are worked out from the text when it is sent (utils/mentions).
  *
  * One instance lives in HomeScreen (it also feeds the tab badge) and is handed
@@ -36,6 +38,7 @@ import { readCache, writeCache } from '../../utils/cache';
 import { findMentions } from '../../utils/mentions';
 import { notifyPollsChanged } from './usePolls';
 import { preparePhoto, primePhotoUrls, uploadPhoto } from './chatImages';
+import { uploadVideo, videoStill } from './chatVideo';
 
 /** Kept in step with the CHECK on message_reactions. */
 export const CHAT_REACTIONS = ['👍', '❤️', '😂', '🔥', '👏', '💀'] as const;
@@ -52,6 +55,8 @@ export interface ChatMessage {
   /** A photo. `path` is the stored file (null until uploaded); `localUri` is
    *  the picked file on this phone, drawn while it uploads. */
   image?: { path: string | null; localUri?: string; w: number; h: number };
+  /** Set when `image` is the still of a video. */
+  video?: { path: string | null; localUri?: string; secs: number };
   /** Who reacted with what, by profile id. Undefined when the row came over the
    *  live channel, which does not carry them. */
   reactions?: Record<string, ChatReaction>;
@@ -61,10 +66,10 @@ export interface ChatMessage {
   reply?: Quoted | null;
 }
 
-export interface Quoted { id: string; senderId: string; body: string | null; photo: boolean; deleted: boolean }
+export interface Quoted { id: string; senderId: string; body: string | null; photo: boolean; video?: boolean; deleted: boolean }
 
 export const quoteOf = (m: ChatMessage): Quoted =>
-  ({ id: m.id, senderId: m.senderId, body: m.body, photo: !!m.image, deleted: m.deleted });
+  ({ id: m.id, senderId: m.senderId, body: m.body, photo: !!m.image, video: !!m.video, deleted: m.deleted });
 
 export interface Member {
   id: string; name: string; avatarUrl: string | null;
@@ -80,23 +85,25 @@ type Row = {
   id: string; client_id: string; sender_id: string; body: string | null;
   created_at: string; deleted_at: string | null;
   image_path?: string | null; image_w?: number | null; image_h?: number | null;
+  video_path?: string | null; video_secs?: number | null;
   mentions?: string[] | null;
-  reply?: { id: string; sender_id: string; body: string | null; image_path: string | null; deleted_at: string | null } | null;
+  reply?: { id: string; sender_id: string; body: string | null; image_path: string | null; video_path?: string | null; deleted_at: string | null } | null;
   message_reactions?: { profile_id: string; emoji: ChatReaction }[];
 };
 
-const COLUMNS = `id, client_id, sender_id, body, created_at, deleted_at, image_path, image_w, image_h, mentions,
-  reply:reply_to(id, sender_id, body, image_path, deleted_at),
+const COLUMNS = `id, client_id, sender_id, body, created_at, deleted_at, image_path, image_w, image_h, video_path, video_secs, mentions,
+  reply:reply_to(id, sender_id, body, image_path, video_path, deleted_at),
   message_reactions(profile_id, emoji)`;
 
 const fromRow = (r: Row): ChatMessage => ({
   id: r.id, clientId: r.client_id, senderId: r.sender_id, body: r.body,
   createdAt: r.created_at, deleted: !!r.deleted_at, status: 'sent',
   image: r.image_path ? { path: r.image_path, w: r.image_w ?? 1, h: r.image_h ?? 1 } : undefined,
+  video: r.video_path ? { path: r.video_path, secs: r.video_secs ?? 0 } : undefined,
   mentions: r.mentions ?? [],
   reply: r.reply ? {
     id: r.reply.id, senderId: r.reply.sender_id, body: r.reply.body,
-    photo: !!r.reply.image_path, deleted: !!r.reply.deleted_at,
+    photo: !!r.reply.image_path, video: !!r.reply.video_path, deleted: !!r.reply.deleted_at,
   } : null,
   reactions: r.message_reactions
     ? Object.fromEntries(r.message_reactions.map(x => [x.profile_id, x.emoji]))
@@ -105,7 +112,7 @@ const fromRow = (r: Row): ChatMessage => ({
 
 /** A message was removed: no quote of it may keep the words. */
 const emptyQuotes = (list: ChatMessage[], id: string): ChatMessage[] =>
-  list.map(m => (m.reply?.id === id ? { ...m, reply: { ...m.reply, body: null, photo: false, deleted: true } } : m));
+  list.map(m => (m.reply?.id === id ? { ...m, reply: { ...m.reply, body: null, photo: false, video: false, deleted: true } } : m));
 
 /** One person's reaction set, or taken back (null). */
 const withReaction = (m: ChatMessage, who: string, emoji: ChatReaction | null): ChatMessage => {
@@ -134,7 +141,8 @@ function merge(list: ChatMessage[], incoming: ChatMessage[]): ChatMessage[] {
     const prev = byClient.get(m.clientId);
     const next = m.reactions ? m : { ...m, reactions: prev?.reactions };
     byClient.set(m.clientId, prev?.image?.localUri && m.image
-      ? { ...next, image: { ...m.image, localUri: prev.image.localUri } }
+      ? { ...next, image: { ...m.image, localUri: prev.image.localUri },
+        video: m.video && { ...m.video, localUri: prev.video?.localUri } }
       : next);
   }
   return [...byClient.values()].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
@@ -285,7 +293,9 @@ export function useChat(isActive: boolean) {
   useEffect(() => {
     // The phone's temporary photo files don't outlive the session; cache the stored copy only.
     if (me && loaded) writeCache(me, 'chat', messages.filter(m => m.status === 'sent').slice(0, PAGE)
-      .map(m => (m.image?.localUri ? { ...m, image: { ...m.image, localUri: undefined } } : m)));
+      .map(m => (m.image?.localUri ? {
+        ...m, image: { ...m.image, localUri: undefined }, video: m.video && { ...m.video, localUri: undefined },
+      } : m)));
   }, [messages, loaded, me]);
 
   useEffect(() => {
@@ -309,6 +319,7 @@ export function useChat(isActive: boolean) {
 
   const post = useCallback(async (msg: ChatMessage) => {
     let image = msg.image;
+    let video = msg.video;
     let error: unknown = null;
     let id: string | null = null;
     try {
@@ -321,10 +332,16 @@ export function useChat(isActive: boolean) {
         const done = image;
         setMessages(prev => prev.map(m => (m.clientId === msg.clientId ? { ...m, image: done } : m)));
       }
+      if (video && !video.path && video.localUri && club) {
+        video = { ...video, path: await uploadVideo(club, msg.clientId, video.localUri) };
+        const done = video;
+        setMessages(prev => prev.map(m => (m.clientId === msg.clientId ? { ...m, video: done } : m)));
+      }
       ({ data: id, error } = await supabase.rpc('send_message', {
         p_body: msg.body ?? '', p_client_id: msg.clientId,
         p_image_path: image?.path ?? null, p_image_w: image?.w ?? null, p_image_h: image?.h ?? null,
         p_reply_to: msg.reply?.id ?? null, p_mentions: msg.mentions ?? [],
+        ...(video ? { p_video_path: video.path, p_video_secs: video.secs } : {}),
       }));
     } catch (e) {
       error = e;
@@ -347,17 +364,23 @@ export function useChat(isActive: boolean) {
   }, [me, post, members]);
 
   /** Send a photo picked from the camera roll or camera. */
-  const sendPhoto = useCallback((uri: string, w: number, h: number, reply: Quoted | null = null) => {
+  const sendPhoto = useCallback((uri: string, w: number, h: number, reply: Quoted | null = null, video?: ChatMessage['video']) => {
     if (!me) return;
     const clientId = uuid();
     const msg: ChatMessage = {
       id: clientId, clientId, senderId: me, body: null,
       createdAt: new Date().toISOString(), deleted: false, status: 'sending',
-      image: { path: null, localUri: uri, w, h }, reply,
+      image: { path: null, localUri: uri, w, h }, video, reply,
     };
     setMessages(prev => [msg, ...prev]);
     post(msg);
   }, [me, post]);
+
+  /** Send a video from the camera roll. Its still is made first, so the bubble has something to show. */
+  const sendVideo = useCallback(async (uri: string, secs: number, reply: Quoted | null = null) => {
+    const still = await videoStill(uri);
+    sendPhoto(still.uri, still.w, still.h, reply, { path: null, localUri: uri, secs });
+  }, [sendPhoto]);
 
   const retry = useCallback((clientId: string) => {
     const msg = messages.find(m => m.clientId === clientId);
@@ -369,7 +392,7 @@ export function useChat(isActive: boolean) {
   const remove = useCallback(async (id: string) => {
     const { error } = await supabase.rpc('delete_message', { p_id: id });
     if (!error) setMessages(prev => emptyQuotes(
-      prev.map(m => (m.id === id ? { ...m, body: null, image: undefined, deleted: true } : m)), id));
+      prev.map(m => (m.id === id ? { ...m, body: null, image: undefined, video: undefined, deleted: true } : m)), id));
     return error?.message ?? null;
   }, []);
 
@@ -409,7 +432,7 @@ export function useChat(isActive: boolean) {
     [messages, blocked, reported],
   );
 
-  return { messages: visible, blocked, reported, report, setBlocked, members, loaded, hasOlder, unread, muted, setMuted, canModerate, reloadMembers: loadMembers, send, sendPhoto, retry, remove, react, loadOlder, me };
+  return { messages: visible, blocked, reported, report, setBlocked, members, loaded, hasOlder, unread, muted, setMuted, canModerate, reloadMembers: loadMembers, send, sendPhoto, sendVideo, retry, remove, react, loadOlder, me };
 }
 
 export type Chat = ReturnType<typeof useChat>;

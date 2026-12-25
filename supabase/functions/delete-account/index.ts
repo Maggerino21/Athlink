@@ -1,5 +1,5 @@
 /**
- * Deletes the caller's own account: their chat photos, everything they wrote,
+ * Deletes the caller's own account: their chat photos and videos, everything they wrote,
  * then the login itself. Who is deleted comes from the verified session, never
  * from the request, so nobody can delete anyone else.
  *
@@ -21,12 +21,14 @@ Deno.serve(async (req) => {
   const { data: { user }, error: authError } = await admin.auth.getUser(token);
   if (authError || !user) return json({ error: 'not signed in' }, 401);
 
-  const { data: paths, error: listError } = await admin.rpc('account_photo_paths', { p_user: user.id });
-  if (listError) { console.error('list', listError); return json({ error: 'photos' }, 500); }
-  const all = (paths ?? []) as string[];
-  for (let i = 0; i < all.length; i += 100) {
-    const { error } = await admin.storage.from('chat-images').remove(all.slice(i, i + 100));
-    if (error) { console.error('photos', error); return json({ error: 'photos' }, 500); }
+  for (const [list, bucket] of [['account_photo_paths', 'chat-images'], ['account_video_paths', 'chat-videos']]) {
+    const { data: paths, error: listError } = await admin.rpc(list, { p_user: user.id });
+    if (listError) { console.error('list', bucket, listError); return json({ error: bucket }, 500); }
+    const all = (paths ?? []) as string[];
+    for (let i = 0; i < all.length; i += 100) {
+      const { error } = await admin.storage.from(bucket).remove(all.slice(i, i + 100));
+      if (error) { console.error('remove', bucket, error); return json({ error: bucket }, 500); }
+    }
   }
 
   const { error: dataError } = await admin.rpc('delete_account_data', { p_user: user.id });

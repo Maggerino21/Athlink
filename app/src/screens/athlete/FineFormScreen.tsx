@@ -6,6 +6,10 @@
  *   Removing only hides it (`active = false`): fines already given copy their
  *   name and amount, so neither an edit nor a removal rewrites history. The
  *   screen says so in one line, because people assume an edit reaches back.
+ *   **It can cost something other than kr**: the chips under the amount are kr,
+ *   the words this team has used, two suggestions, and one to type your own.
+ *   Shots is there because Magne chose it (25 Dec 2026), knowing Apple may object
+ *   to it (guideline 1.4.3). If a review does, take it out of `units` below.
  * - **The pot goal** (`kind: 'goal'`). From the pot card on the Fines tab.
  *   Written through `set_fine_goal`; an amount of 0 clears it.
  *
@@ -15,7 +19,7 @@
  *
  * A page sheet (`presentation: 'modal'`), like NewPoll: it takes the keyboard.
  */
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, TextInput, KeyboardAvoidingView, Alert, ActivityIndicator, Pressable } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -26,6 +30,7 @@ import haptics from '../../utils/haptics';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import { notifyFineBoxChanged } from '../../components/athlete/useFineBox';
+import { capital } from '../../utils/format';
 import { SURFACE, TEXT, RADIUS } from '../../utils/tokens';
 import { DISPLAY_FONT, UI_FONT, UI_FONT_REGULAR, THIN_FONT, LIGHT_FONT } from '../../utils/type';
 import type { AthleteStackParamList } from '../../navigation/RootNavigator';
@@ -46,11 +51,44 @@ export default function FineFormScreen({ navigation, route }: Props) {
 
   const [name, setName] = useState(isGoal ? p.label ?? '' : p.name ?? '');
   const [amount, setAmount] = useState(p.amount ? String(p.amount) : '');
+  /** What it is paid in. Null is kr. */
+  const [unit, setUnit] = useState<string | null>(p.kind === 'rule' ? p.unit ?? null : null);
+  /** The word being typed under "Something else"; null when that is closed. */
+  const [typing, setTyping] = useState<string | null>(null);
+  const [used, setUsed] = useState<string[]>(p.kind === 'rule' && p.unit ? [p.unit] : []);
   const [saving, setSaving] = useState(false);
   const amountRef = useRef<React.ElementRef<typeof TextInput>>(null);
 
   const value = parseInt(amount, 10) || 0;
   const ready = value > 0 && value <= MAX_AMOUNT && (isGoal || name.trim().length > 0);
+
+  // The words this team already fines in, so each is only typed once.
+  useEffect(() => {
+    if (isGoal || !profile?.club_id) return;
+    supabase.from('fine_rules').select('unit').eq('club_id', profile.club_id).not('unit', 'is', null)
+      .then(({ data }) => {
+        const words = ((data ?? []) as { unit: string }[]).map(r => r.unit);
+        setUsed(prev => unique([...prev, ...words]));
+      });
+  }, [isGoal, profile?.club_id]);
+  const units = unique([...used, t('fineForm.unitPushups'), t('fineForm.unitShots')]);
+
+  const pickUnit = (u: string | null) => {
+    haptics.selection();
+    setTyping(null);
+    setUnit(u);
+  };
+
+  /** Close the typed word into a chip, picked. An empty one leaves things as they were. */
+  const keepTyped = () => {
+    const word = typing?.trim();
+    if (word) {
+      const known = units.find(u => u.toLowerCase() === word.toLowerCase());
+      if (!known) setUsed(prev => [word, ...prev]);
+      setUnit(known ?? word);
+    }
+    setTyping(null);
+  };
 
   const done = () => {
     haptics.success();
@@ -68,13 +106,18 @@ export default function FineFormScreen({ navigation, route }: Props) {
     if (!ready || saving || !profile?.club_id) return;
     setSaving(true);
     let error: { message: string } | null = null;
+    // Save may be tapped with the word still in the field.
+    const paidIn = typing?.trim() || unit;
+    const price = paidIn
+      ? { amount: 0, unit: paidIn, quantity: value }
+      : { amount: value, unit: null, quantity: null };
     if (p.kind === 'goal') {
       ({ error } = await supabase.rpc('set_fine_goal', { p_amount: value, p_label: name.trim() }));
     } else if (p.id) {
-      ({ error } = await supabase.from('fine_rules').update({ name: name.trim(), amount: value }).eq('id', p.id));
+      ({ error } = await supabase.from('fine_rules').update({ name: name.trim(), ...price }).eq('id', p.id));
     } else {
       ({ error } = await supabase.from('fine_rules').insert({
-        club_id: profile.club_id, name: name.trim(), amount: value, kind: 'manual', created_by: profile.id,
+        club_id: profile.club_id, name: name.trim(), ...price, kind: 'manual', created_by: profile.id,
       }));
     }
     if (error) return fail(error.message);
@@ -140,8 +183,36 @@ export default function FineFormScreen({ navigation, route }: Props) {
             keyboardType="number-pad"
             allowFontScaling={false}
           />
-          <Text style={styles.unit} allowFontScaling={false}>{t('common.kr')}</Text>
+          <Text style={[styles.unit, styles.unitFit]} allowFontScaling={false} numberOfLines={1}>
+            {typing?.trim() || unit || t('common.kr')}
+          </Text>
         </Pressable>
+
+        {!isGoal && (
+          <View style={styles.chips}>
+            <Chip label={t('common.kr')} on={typing === null && !unit} onPress={() => pickUnit(null)} />
+            {units.map(u => (
+              <Chip key={u} label={capital(u)} on={typing === null && unit === u} onPress={() => pickUnit(u)} />
+            ))}
+            {typing === null ? (
+              <Chip label={t('fineForm.unitOther')} icon onPress={() => { haptics.selection(); setTyping(''); }} />
+            ) : (
+              <TextInput
+                value={typing}
+                onChangeText={setTyping}
+                onBlur={keepTyped}
+                onSubmitEditing={keepTyped}
+                placeholder={t('fineForm.unitPlaceholder')}
+                placeholderTextColor={TEXT.tertiary}
+                style={styles.chipInput}
+                maxLength={16}
+                autoFocus
+                autoCapitalize="none"
+                returnKeyType="done"
+              />
+            )}
+          </View>
+        )}
 
         {note ? <Text style={styles.note}>{note}</Text> : null}
 
@@ -159,6 +230,24 @@ export default function FineFormScreen({ navigation, route }: Props) {
         </PressableScale>
       </View>
     </KeyboardAvoidingView>
+  );
+}
+
+/** Each word once, whatever its capitals; the first spelling stays. */
+function unique(words: string[]): string[] {
+  const seen = new Set<string>();
+  return words.filter(w => {
+    const key = w.toLowerCase();
+    return seen.has(key) ? false : !!seen.add(key);
+  });
+}
+
+function Chip({ label, on, icon, onPress }: { label: string; on?: boolean; icon?: boolean; onPress: () => void }) {
+  return (
+    <PressableScale style={[styles.chip, on && styles.chipOn]} scaleTo={0.95} haptic="none" onPress={onPress}>
+      {icon ? <Ionicons name="add" size={16} color={TEXT.secondary} /> : null}
+      <Text style={[styles.chipText, on && styles.chipTextOn]} numberOfLines={1}>{label}</Text>
+    </PressableScale>
   );
 }
 
@@ -189,6 +278,19 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
   },
   unit: { fontFamily: LIGHT_FONT, fontSize: 20, color: TEXT.secondary },
+  unitFit: { flexShrink: 1 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4, marginHorizontal: 4 },
+  chip: {
+    flexDirection: 'row', alignItems: 'center', gap: 4, height: 38, paddingHorizontal: 16,
+    borderRadius: RADIUS.pill, backgroundColor: SURFACE.raised,
+  },
+  chipOn: { backgroundColor: TEXT.primary },
+  chipText: { fontFamily: UI_FONT, fontSize: 14, color: TEXT.secondary },
+  chipTextOn: { color: SURFACE.base },
+  chipInput: {
+    height: 38, minWidth: 150, paddingHorizontal: 16, borderRadius: RADIUS.pill,
+    backgroundColor: SURFACE.active, fontFamily: UI_FONT, fontSize: 14, color: TEXT.primary,
+  },
   note: { fontFamily: UI_FONT_REGULAR, fontSize: 13, color: TEXT.tertiary, marginHorizontal: 12, marginTop: 4 },
 
   remove: { alignSelf: 'center', paddingVertical: 14, paddingHorizontal: 20, marginTop: 8 },

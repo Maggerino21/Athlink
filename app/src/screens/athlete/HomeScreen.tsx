@@ -234,6 +234,32 @@ export default function HomeScreen() {
     );
   }, [profile, refreshProfile, t]);
 
+  /** Your number on the shirt. Saving it empty takes it away. */
+  const editNumber = useCallback(() => {
+    if (!profile) return;
+    Alert.prompt(
+      t('account.squadNumber'),
+      t('account.squadNumberBody'),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: t('fines.save'),
+          onPress: async (value?: string) => {
+            const digits = (value ?? '').replace(/\D/g, '').slice(0, 2);
+            const { error } = await supabase.from('profiles')
+              .update({ squad_number: digits ? Number(digits) : null }).eq('id', profile.id);
+            if (error) { haptics.error(); Alert.alert(t('fineForm.failed'), error.message); return; }
+            haptics.success();
+            refreshProfile();
+          },
+        },
+      ],
+      'plain-text',
+      profile.squad_number != null ? String(profile.squad_number) : '',
+      'number-pad',
+    );
+  }, [profile, refreshProfile, t]);
+
   /** The people you blocked; tap one to see them again. */
   const showBlocked = useCallback(() => {
     const people = [...chat.blocked].map(id => ({ id, name: chat.members.get(id)?.name ?? '—' }));
@@ -256,6 +282,7 @@ export default function HomeScreen() {
     const items: { label: string; run: () => void }[] = [
       { label: t('account.invite'), run: inviteTeammates },
       ...(chat.canModerate ? [{ label: t('roles.menu'), run: () => navigation.navigate('TeamRoles') }] : []),
+      { label: profile?.squad_number != null ? `${t('account.squadNumber')}: ${profile.squad_number}` : t('account.squadNumber'), run: editNumber },
       { label: t('language.label'), run: pickLanguage },
       ...(chat.blocked.size > 0 ? [{ label: t('account.blocked'), run: showBlocked }] : []),
       ...(PRIVACY_URL ? [{ label: t('account.privacy'), run: () => { Linking.openURL(PRIVACY_URL); } }] : []),
@@ -271,7 +298,7 @@ export default function HomeScreen() {
       },
       i => items[i]?.run(),
     );
-  }, [chat.blocked, chat.canModerate, confirmSignOut, deleteAccount, inviteTeammates, navigation, pickLanguage, profile?.club_name, showBlocked, t]);
+  }, [chat.blocked, chat.canModerate, confirmSignOut, deleteAccount, editNumber, inviteTeammates, navigation, pickLanguage, profile?.club_name, profile?.squad_number, showBlocked, t]);
 
   const name     = profile?.full_name ?? '';
   const initials = name ? getInitials(name) : '?';

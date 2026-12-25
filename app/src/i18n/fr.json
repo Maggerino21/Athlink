@@ -70,7 +70,9 @@
     "legalPrefix": "En t'inscrivant, tu acceptes les",
     "legalTerms": "conditions",
     "legalAnd": "et la",
-    "legalPrivacy": "politique de confidentialité"
+    "legalPrivacy": "politique de confidentialité",
+    "squadNumber": "Numéro de maillot (facultatif)",
+    "squadNumberPlaceholder": "Ex. 10"
   },
   "language": {
     "label": "Langue",
@@ -249,7 +251,21 @@
     "recordBodyNone": "Ne doit rien pour le moment. Combien est rentré ?",
     "removeFine": "Retirer l'amende",
     "removeFineBody": "{{name}} doit {{amount}} kr de moins, et l'amende quitte la liste. L'argent déjà payé reste dans la caisse.",
-    "setGoal": "Fixer un objectif"
+    "setGoal": "Fixer un objectif",
+    "owesLine": "doit {{amount}} kr",
+    "fined": "Amendes",
+    "paidShort": "Payé",
+    "owesShort": "Doit",
+    "allFines": "Toutes les amendes",
+    "playerNoFines": "Aucune amende. Impressionnant.",
+    "removeFineTitle": "Retirer cette amende ?",
+    "loadFailed": "Chargement impossible. Touche pour réessayer.",
+    "owesThing": "doit {{what}}",
+    "left": "Reste {{number}}",
+    "isDone": "Fait",
+    "markDone": "Marquer comme fait",
+    "notDone": "Pas fait, finalement",
+    "removeThingBody": "Elle quitte les amendes de {{name}} et ne compte plus."
   },
   "todo": {
     "title": "À faire",
@@ -318,7 +334,9 @@
     "deleteFailedBody": "Vérifie ta connexion et réessaie.",
     "blocked": "Coéquipiers bloqués",
     "unblock": "Débloquer {{name}}",
-    "privacy": "Confidentialité et conditions"
+    "privacy": "Confidentialité et conditions",
+    "squadNumber": "Numéro de maillot",
+    "squadNumberBody": "Affiché à côté de ton nom quand on donne une amende. Laisse vide pour l'enlever."
   },
   "pay": {
     "title": "Payer une amende",
@@ -447,7 +465,17 @@
     "block": "Bloquer",
     "blockName": "Bloquer {{name}}",
     "blockTitle": "Bloquer {{name}} ?",
-    "blockBody": "Tu ne verras plus ses messages ni ses votes. Cette personne n'est pas prévenue et reste dans l'équipe."
+    "blockBody": "Tu ne verras plus ses messages ni ses votes. Cette personne n'est pas prévenue et reste dans l'équipe.",
+    "video": "Vidéo",
+    "reactions": "Réactions",
+    "tapToRemove": "Touche pour l'enlever",
+    "videoUpdateTitle": "Mets à jour pour la voir",
+    "videoUpdateBody": "Pour les vidéos, il faut la dernière version de Lounge sur l'App Store.",
+    "videoUpdate": "Ouvrir l'App Store",
+    "chooseMedia": "Choisir une photo ou une vidéo",
+    "videoLongTitle": "La vidéo est trop longue",
+    "videoLongBody": "Les vidéos durent {{secs}} secondes maximum. Choisis-la à nouveau pour la couper.",
+    "videoTrim": "Couper une vidéo"
   },
   "fineForm": {
     "newTitle": "Nouvelle amende",
@@ -464,7 +492,11 @@
     "goalPlaceholder": "Pour quoi économisez-vous ? Ex. Soirée de Noël",
     "goalNote": "Tout le monde voit où en est la caisse.",
     "goalRemove": "Retirer l'objectif",
-    "goalRemoveBody": "L'argent reste dans la caisse. Seul l'objectif disparaît."
+    "goalRemoveBody": "L'argent reste dans la caisse. Seul l'objectif disparaît.",
+    "unitPushups": "pompes",
+    "unitOther": "Autre chose",
+    "unitPlaceholder": "Ex. gaufres",
+    "unitShots": "shots"
   },
   "matchForm": {
     "newTitle": "Nouveau match",

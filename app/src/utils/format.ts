@@ -49,3 +49,22 @@ export const monthShort = (d: Date | string) =>
  */
 export const time = (iso: string) =>
   new Date(iso).toLocaleTimeString(localeTag(), { hour: '2-digit', minute: '2-digit', hour12: false });
+
+/** 6450 → "6 450". Norwegian grouping, which is a space. */
+export const kr = (n: number): string =>
+  n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '\u2009');
+
+export const firstName = (full: string): string => full.split(' ')[0];
+
+/**
+ * What a fine costs. `unit` null is kr and the number is `amount`; anything else
+ * is the team's own word ("cakes") with the number in `quantity`, and `amount` 0
+ * so that no sum of kr ever picks it up. See 20261225120000_fine_units.sql.
+ */
+export interface Price { amount: number; unit?: string | null; quantity?: number | null }
+export const priceNumber = (p: Price): number => (p.unit ? p.quantity ?? 0 : p.amount);
+export const priceUnit = (p: Price): string => p.unit || i18n.t('common.kr');
+/** "50 kr" · "2 cakes" */
+export const priceText = (p: Price): string => `${kr(priceNumber(p))} ${priceUnit(p)}`;
+/** "shots" → "Shots", for a label. */
+export const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);

@@ -19,6 +19,8 @@ export interface Profile {
   /** The club's crest from the fixture provider, when its team is linked. */
   club_badge_url: string | null;
   language: string;
+  /** Optional: asked at sign-up, changed from the avatar menu. */
+  squad_number: number | null;
   /**
    * Set when the club removed this member. Removal is soft — `user_club_id()`
    * and `user_role()` both filter on it, so every RLS policy already denies
@@ -95,7 +97,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // PostgREST refuses it with PGRST201 and nobody can sign in.
       const { data, error } = await supabase
         .from('profiles')
-        .select('id, role, full_name, avatar_url, club_id, language, removed_at, clubs!profiles_club_id_fkey(name, primary_color, external_badge_url)')
+        .select('id, role, full_name, avatar_url, club_id, language, squad_number, removed_at, clubs!profiles_club_id_fkey(name, primary_color, external_badge_url)')
         .eq('id', userId)
         .abortSignal(controller.signal)
         .single();
