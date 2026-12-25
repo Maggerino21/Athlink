@@ -26,7 +26,7 @@ import PressableScale from '../../components/ui/PressableScale';
 import haptics from '../../utils/haptics';
 import { useAuth } from '../../context/AuthContext';
 import WheelGraphic, { itemColor } from '../../components/athlete/WheelGraphic';
-import { useWheels, wheelSegments, completeSpin } from '../../components/athlete/useWheels';
+import { CAN_GIVE_SPINS, useWheels, wheelSegments, completeSpin } from '../../components/athlete/useWheels';
 import { SURFACE, TEXT, RADIUS } from '../../utils/tokens';
 import { DISPLAY_FONT, UI_FONT, UI_FONT_REGULAR, LIGHT_FONT } from '../../utils/type';
 import type { AthleteStackParamList } from '../../navigation/RootNavigator';
@@ -111,7 +111,7 @@ export default function SpinWheelScreen({ navigation, route }: Props) {
         <View style={styles.headerText}>
           <Text style={styles.title}>{wheel.name}</Text>
           <Text style={styles.subtitle} numberOfLines={1}>
-            {spin ? t('wheel.yourSpin', { kind: kindLabel.toLowerCase() }) : t('wheel.tryOut')}
+            {spin ? t('wheel.yourSpin', { kind: kindLabel.toLowerCase() }) : CAN_GIVE_SPINS ? t('wheel.tryOut') : kindLabel}
           </Text>
         </View>
         {phase !== 'spinning' && (

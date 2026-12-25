@@ -15,6 +15,12 @@
  */
 import { useEffect, useState } from 'react';
 
+/**
+ * Giving a spin to a player is hidden until it reaches them: today it never
+ * leaves the phone it was given on. Turn on when spins live in the database.
+ */
+export const CAN_GIVE_SPINS: boolean = false;
+
 export type WheelKind = 'forfeit' | 'reward';
 
 export interface Wheel {

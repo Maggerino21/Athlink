@@ -361,7 +361,7 @@
   },
   "wheel": {
     "title": "Lykkehjul",
-    "subtitle": "Gi et spinn som straff eller belønning",
+    "subtitle": "Spinn om en straff eller en belønning",
     "forfeit": "Straff",
     "reward": "Belønning",
     "edit": "Endre",

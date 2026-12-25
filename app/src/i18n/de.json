@@ -361,7 +361,7 @@
   },
   "wheel": {
     "title": "Glücksrad",
-    "subtitle": "Einen Dreh als Strafe oder Belohnung vergeben",
+    "subtitle": "Dreh um eine Strafe oder eine Belohnung",
     "forfeit": "Strafe",
     "reward": "Belohnung",
     "edit": "Bearbeiten",

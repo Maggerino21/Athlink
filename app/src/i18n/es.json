@@ -361,7 +361,7 @@
   },
   "wheel": {
     "title": "Ruleta",
-    "subtitle": "Da un giro como castigo o premio",
+    "subtitle": "Gira para un castigo o un premio",
     "forfeit": "Castigo",
     "reward": "Premio",
     "edit": "Editar",

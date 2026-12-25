@@ -397,7 +397,8 @@ manager.
 **A player's fines** (`PlayerFinesScreen`, page sheet) opens from the leaderboard, for anyone.
 The botsjef also gives a fine and registers a payment there. **Tapping a fine** anywhere opens
 `FineDetailScreen`, where the botsjef removes it (`void_fine`); holding one in the feed reacts.
-Removing a paid fine leaves the money as credit towards the next one.
+Removing a paid fine leaves the money as credit towards the next one. When a
+removed fine leaves nothing to pay, a waiting "I've paid" goes with it.
 
 **A fine can cost something other than kr** (`fines.unit` + `quantity`, and the same on
 `fine_rules`; `20261225120000_fine_units.sql`): cakes, push-ups, whatever the botsjef types.
@@ -410,7 +411,8 @@ be 13): keep it out of App Store pictures and text, and remove it if Apple objec
 
 **Pay** (`PayFineScreen`): Vipps is **not connected** yet, and the screen says so rather than
 pretending. **Wheels** (`WheelsScreen`, `WheelEditorScreen`, `SpinWheelScreen`) are a
-spin-the-wheel prototype. Not built: managing rules, payments, goal and season reset.
+spin-the-wheel prototype: nothing is saved, and **"Give to players" is hidden**
+(`CAN_GIVE_SPINS`) until a given spin reaches the player. Not built: managing rules, payments, goal and season reset.
 
 **Home's Fines card reads the live box** and says `—` rather than `0` until the number is
 real. It is never mocked.

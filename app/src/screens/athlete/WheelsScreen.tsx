@@ -21,7 +21,7 @@ import haptics from '../../utils/haptics';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
 import WheelGraphic from '../../components/athlete/WheelGraphic';
-import { useWheels, assignSpin, type Wheel } from '../../components/athlete/useWheels';
+import { CAN_GIVE_SPINS, useWheels, assignSpin, type Wheel } from '../../components/athlete/useWheels';
 import { SURFACE, TEXT, RADIUS } from '../../utils/tokens';
 import { DISPLAY_FONT, UI_FONT, UI_FONT_REGULAR } from '../../utils/type';
 import type { AthleteStackParamList } from '../../navigation/RootNavigator';
@@ -114,13 +114,17 @@ export default function WheelsScreen({ navigation }: Props) {
                       onPress={() => navigation.navigate('WheelEditor', { wheelId: w.id })}>
                       <Text style={styles.btnQuietText}>{t('wheel.edit')}</Text>
                     </PressableScale>
-                    <PressableScale style={[styles.btn, styles.btnQuiet]} scaleTo={0.95}
+                    <PressableScale style={[styles.btn, CAN_GIVE_SPINS ? styles.btnQuiet : styles.btnMain]} scaleTo={0.95}
                       onPress={() => navigation.navigate('SpinWheel', { wheelId: w.id })}>
-                      <Text style={styles.btnQuietText}>{t('wheel.try')}</Text>
+                      <Text style={CAN_GIVE_SPINS ? styles.btnQuietText : styles.btnMainText}>
+                        {t(CAN_GIVE_SPINS ? 'wheel.try' : 'wheel.spin')}
+                      </Text>
                     </PressableScale>
-                    <PressableScale style={[styles.btn, styles.btnMain]} scaleTo={0.95} haptic="none" onPress={() => openGive(w)}>
-                      <Text style={styles.btnMainText}>{t('wheel.give')}</Text>
-                    </PressableScale>
+                    {CAN_GIVE_SPINS && (
+                      <PressableScale style={[styles.btn, styles.btnMain]} scaleTo={0.95} haptic="none" onPress={() => openGive(w)}>
+                        <Text style={styles.btnMainText}>{t('wheel.give')}</Text>
+                      </PressableScale>
+                    )}
                   </View>
                 </View>
               );
