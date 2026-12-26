@@ -1,8 +1,8 @@
 /**
  * NewPollScreen — ask the squad something.
  *
- * Three inputs at most: the question, who or what to vote for, and when it
- * ends. "Teammates" (the default — Man of the Match, awards, "who has to…")
+ * Four inputs at most: the question, who or what to vote for, whether the votes
+ * have names on them, and when it ends. "Teammates" (the default — Man of the Match, awards, "who has to…")
  * needs no answers typed: the whole squad is the list. "Own answers" takes 2–6.
  *
  * Anyone in the squad can make a poll. The creator can end it early; the
@@ -45,6 +45,7 @@ export default function NewPollScreen({ navigation }: Props) {
   const [question, setQuestion] = useState('');
   const [kind, setKind] = useState<'players' | 'text'>('players');
   const [answers, setAnswers] = useState(['', '']);
+  const [anonymous, setAnonymous] = useState(true);
   const [ends, setEnds] = useState<Date>(defaultEnd);
   const [saving, setSaving] = useState(false);
 
@@ -64,6 +65,7 @@ export default function NewPollScreen({ navigation }: Props) {
       p_kind: kind,
       p_options: kind === 'text' ? answers : null,
       p_closes_at: ends.toISOString(),
+      p_anonymous: anonymous,
     });
     setSaving(false);
     if (error) {
@@ -132,6 +134,19 @@ export default function NewPollScreen({ navigation }: Props) {
             )}
           </>
         )}
+
+        <Text style={styles.label}>{t('polls.votesAre')}</Text>
+        <View style={styles.segment}>
+          {[true, false].map(a => (
+            <PressableScale key={String(a)} style={[styles.segmentBtn, anonymous === a && styles.segmentOn]} scaleTo={0.96}
+              onPress={() => setAnonymous(a)}>
+              <Text style={[styles.segmentText, anonymous === a && styles.segmentTextOn]}>
+                {a ? t('polls.anonymous') : t('polls.withNames')}
+              </Text>
+            </PressableScale>
+          ))}
+        </View>
+        <Text style={styles.hint}>{t(anonymous ? 'polls.anonHint' : 'polls.openHint')}</Text>
 
         <Text style={styles.label}>{t('polls.ends')}</Text>
         {/* iOS's own compact pickers: a date pill and a time pill, each opening

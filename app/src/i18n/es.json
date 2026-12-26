@@ -265,7 +265,10 @@
     "isDone": "Hecho",
     "markDone": "Marcar como hecho",
     "notDone": "Al final no está hecho",
-    "removeThingBody": "Sale de las multas de {{name}} y ya no cuenta."
+    "removeThingBody": "Sale de las multas de {{name}} y ya no cuenta.",
+    "fineList": "Lista de multas",
+    "fineListEmpty": "El encargado del bote aún no ha añadido multas.",
+    "fineListFailed": "No se pudo cargar la lista. Ciérrala e inténtalo de nuevo."
   },
   "todo": {
     "title": "Por hacer",
@@ -408,12 +411,11 @@
     "endsHours": "Termina en {{count}} h",
     "endsDays_one": "Termina en {{count}} día",
     "endsDays_other": "Termina en {{count}} días",
-    "secret": "El voto es secreto. El resultado se ve cuando termina.",
     "noVotes": "Nadie votó.",
     "yourVote": "tu voto",
     "endNow": "Terminar ya",
     "endTitle": "¿Terminar la votación ya?",
-    "endBody": "Todos ven el resultado al momento. Los votos ya dados siguen contando.",
+    "endBody": "Después nadie podrá votar. Los votos ya dados siguen contando.",
     "remove": "Quitar",
     "removeTitle": "¿Quitar esta votación?",
     "removeBody": "Desaparece para todo el equipo, con todos los votos.",
@@ -428,10 +430,18 @@
     "endPassedTitle": "Elige un final más tarde",
     "endPassedBody": "La hora de fin ya ha pasado. Elige una hora al menos unos minutos más tarde.",
     "vote": "Votar",
-    "changeVote": "Cambiar",
+    "changeVote": "Cambiar voto",
     "you": "tú",
     "reportTitle": "¿Denunciar esta votación?",
-    "reportBody": "El admin del equipo y Players Lounge la revisarán. Ya no la verás."
+    "reportBody": "El admin del equipo y Players Lounge la revisarán. Ya no la verás.",
+    "anonHint": "Nadie ve quién votó qué.",
+    "openHint": "Todos ven quién votó qué.",
+    "by": "Creada por {{name}}",
+    "byYou": "Creada por ti",
+    "noVotesYet": "Aún no hay votos.",
+    "votesAre": "Los votos son",
+    "anonymous": "Anónimos",
+    "withNames": "Con nombres"
   },
   "activities": {
     "title": "Actividades"

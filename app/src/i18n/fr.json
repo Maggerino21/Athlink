@@ -265,7 +265,10 @@
     "isDone": "Fait",
     "markDone": "Marquer comme fait",
     "notDone": "Pas fait, finalement",
-    "removeThingBody": "Elle quitte les amendes de {{name}} et ne compte plus."
+    "removeThingBody": "Elle quitte les amendes de {{name}} et ne compte plus.",
+    "fineList": "Liste des amendes",
+    "fineListEmpty": "Le responsable de la caisse n'a pas encore ajouté d'amendes.",
+    "fineListFailed": "Impossible de charger la liste. Ferme-la et réessaie."
   },
   "todo": {
     "title": "À faire",
@@ -408,12 +411,11 @@
     "endsHours": "Fin dans {{count}} h",
     "endsDays_one": "Fin dans {{count}} jour",
     "endsDays_other": "Fin dans {{count}} jours",
-    "secret": "Le vote est secret. Le résultat apparaît à la fin.",
     "noVotes": "Personne n'a voté.",
     "yourVote": "ton vote",
     "endNow": "Terminer maintenant",
     "endTitle": "Terminer le vote maintenant ?",
-    "endBody": "Tout le monde voit le résultat tout de suite. Les voix déjà données comptent toujours.",
+    "endBody": "Plus personne ne pourra voter ensuite. Les voix déjà données comptent toujours.",
     "remove": "Retirer",
     "removeTitle": "Retirer ce vote ?",
     "removeBody": "Il disparaît pour toute l'équipe, avec toutes les voix.",
@@ -428,10 +430,18 @@
     "endPassedTitle": "Choisis une fin plus tard",
     "endPassedBody": "L'heure de fin est déjà passée. Choisis une heure dans quelques minutes au moins.",
     "vote": "Voter",
-    "changeVote": "Changer",
+    "changeVote": "Changer mon vote",
     "you": "toi",
     "reportTitle": "Signaler ce vote ?",
-    "reportBody": "L'admin de l'équipe et Players Lounge vont regarder. Tu ne le verras plus."
+    "reportBody": "L'admin de l'équipe et Players Lounge vont regarder. Tu ne le verras plus.",
+    "anonHint": "Personne ne voit qui a voté quoi.",
+    "openHint": "Tout le monde voit qui a voté quoi.",
+    "by": "Créé par {{name}}",
+    "byYou": "Créé par toi",
+    "noVotesYet": "Pas encore de vote.",
+    "votesAre": "Les votes sont",
+    "anonymous": "Anonymes",
+    "withNames": "Avec les noms"
   },
   "activities": {
     "title": "Activités"

@@ -1,18 +1,17 @@
 /**
- * PollsScreen — every poll from the last 30 days: vote in the open ones, see
- * who won the closed ones.
+ * PollsScreen — every poll from the last 30 days, who made it, and how the
+ * votes stand right now, open or ended.
  *
- * An open poll shows one button: "Vote", or once you have, your choice with
- * "Change". It opens VoteScreen — every name or answer in a vertical list.
- * Results stay hidden until the poll closes (only "7 of 24 voted" shows), so
- * nobody votes with the crowd.
+ * "Vote" opens VoteScreen — every name or answer in a vertical list. A poll made
+ * open says who voted for what under each answer; an anonymous one never does.
+ * Votes arrive while you watch: the bars grow and the answers change places.
  *
  * A page sheet (`presentation: 'modal'`) — it scrolls, so it has a close
  * button. See GiveFineScreen.
  */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Alert, RefreshControl } from 'react-native';
-import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, LinearTransition, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -24,7 +23,9 @@ import haptics from '../../utils/haptics';
 import { supabase } from '../../lib/supabase';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { usePolls, notifyPollsChanged, type Poll } from '../../components/athlete/usePolls';
+import { useAuth } from '../../context/AuthContext';
+import { getInitials } from '../../utils/initials';
+import { usePolls, notifyPollsChanged, type Poll, type PollOption } from '../../components/athlete/usePolls';
 import { SURFACE, TEXT, RADIUS } from '../../utils/tokens';
 import { DISPLAY_FONT, UI_FONT, UI_FONT_REGULAR } from '../../utils/type';
 import type { AthleteStackParamList } from '../../navigation/RootNavigator';
@@ -82,7 +83,6 @@ export default function PollsScreen({ navigation }: Props) {
 export function PollCard({ poll, t }: { poll: Poll; t: TFunction }) {
   const navigation = useNavigation<NativeStackNavigationProp<AthleteStackParamList>>();
   const openVote = () => navigation.navigate('Vote', { pollId: poll.id });
-  const myChoice = poll.options.find(o => o.id === poll.myVote)?.label;
 
   const endNow = () => {
     Alert.alert(t('polls.endTitle'), t('polls.endBody'), [
@@ -136,28 +136,31 @@ export function PollCard({ poll, t }: { poll: Poll; t: TFunction }) {
 
   return (
     <View style={styles.card}>
+      <View style={styles.maker}>
+        <View style={styles.disc}>
+          <Text allowFontScaling={false} style={styles.initials}>{getInitials(poll.creator ?? '') || '?'}</Text>
+        </View>
+        <Text style={styles.makerText} numberOfLines={1}>
+          {poll.mine ? t('polls.byYou') : t('polls.by', { name: poll.creator ?? '—' })}
+        </Text>
+      </View>
       <Text style={styles.question}>{poll.question}</Text>
       <Text style={styles.meta}>{meta}</Text>
 
-      {poll.open ? (
-        myChoice ? (
-          <PressableScale style={styles.voted} scaleTo={0.98} onPress={openVote}>
-            <Ionicons name="checkmark-circle" size={20} color={TEXT.primary} />
-            <Text style={styles.votedText} numberOfLines={1}>{myChoice}</Text>
-            <Text style={styles.change}>{t('polls.changeVote')}</Text>
-          </PressableScale>
-        ) : (
-          <PressableScale style={styles.voteBtn} scaleTo={0.97} haptic="soft" onPress={openVote}>
-            <Text style={styles.voteBtnText}>{t('polls.vote')}</Text>
-          </PressableScale>
-        )
-      ) : (
-        <Results poll={poll} t={t} />
-      )}
-
-      {poll.open && !poll.myVote ? <Text style={styles.hint}>{t('polls.secret')}</Text> : null}
+      <Results poll={poll} t={t} />
+      {poll.open && !poll.myVote ? (
+        <PressableScale style={styles.voteBtn} scaleTo={0.97} haptic="soft" onPress={openVote}>
+          <Text style={styles.voteBtnText}>{t('polls.vote')}</Text>
+        </PressableScale>
+      ) : null}
+      {poll.open ? <Text style={styles.hint}>{t(poll.anonymous ? 'polls.anonHint' : 'polls.openHint')}</Text> : null}
 
       <View style={styles.actions}>
+        {poll.open && poll.myVote ? (
+          <PressableScale style={styles.action} scaleTo={0.95} onPress={openVote}>
+            <Text style={styles.actionText}>{t('polls.changeVote')}</Text>
+          </PressableScale>
+        ) : null}
         {poll.open && poll.mine ? (
           <PressableScale style={styles.action} scaleTo={0.95} onPress={endNow}>
             <Text style={styles.actionText}>{t('polls.endNow')}</Text>
@@ -179,32 +182,54 @@ export function PollCard({ poll, t }: { poll: Poll; t: TFunction }) {
 }
 
 /**
- * A closed poll: answers by votes, the leader(s) marked. A players poll shows
- * only those who got a vote — 20 rows of zeros say nothing.
+ * How the votes stand: most first, the leader(s) in bold, with a trophy once it
+ * is over. A players poll shows only those who got a vote — 20 rows of zeros say
+ * nothing.
  */
 function Results({ poll, t }: { poll: Poll; t: TFunction }) {
-  const max = Math.max(0, ...poll.options.map(o => o.votes ?? 0));
+  const { profile } = useAuth();
+  const max = Math.max(0, ...poll.options.map(o => o.votes));
   const rows = [...poll.options]
-    .filter(o => poll.kind === 'text' || (o.votes ?? 0) > 0)
-    .sort((a, b) => (b.votes ?? 0) - (a.votes ?? 0));
-  if (rows.length === 0) return <Text style={styles.hint}>{t('polls.noVotes')}</Text>;
+    .filter(o => poll.kind === 'text' || o.votes > 0)
+    .sort((a, b) => b.votes - a.votes);
+  if (rows.length === 0) return <Text style={styles.hint}>{t(poll.open ? 'polls.noVotesYet' : 'polls.noVotes')}</Text>;
+
+  // First names, unless two voters share one.
+  const everyone = poll.options.flatMap(o => o.who ?? []);
+  const first = (name: string) => name.split(' ')[0];
+  const nameOf = (w: { id: string; name: string }) => (
+    w.id === profile?.id ? t('chat.you')
+      : everyone.some(x => x.id !== w.id && first(x.name) === first(w.name)) ? w.name : first(w.name));
+  const namesOf = (o: PollOption) => [...(o.who ?? [])]
+    .sort((a, b) => Number(b.id === profile?.id) - Number(a.id === profile?.id)).map(nameOf).join(', ');
+
   return (
     <View style={styles.rows}>
       {rows.map(o => {
-        const n = o.votes ?? 0;
-        const top = max > 0 && n === max;
+        const top = max > 0 && o.votes === max;
+        const names = namesOf(o);
         return (
-          <View key={o.id} style={styles.result}>
-            <View style={[styles.bar, { transform: [{ scaleX: max ? n / max : 0 }] }, top && styles.barTop]} />
-            {top ? <Ionicons name="trophy" size={15} color={TEXT.primary} /> : null}
-            <Text style={[styles.resultText, top && styles.resultTop]} numberOfLines={1}>{o.label}</Text>
-            {o.id === poll.myVote ? <Text style={styles.yours}>{t('polls.yourVote')}</Text> : null}
-            <Text style={[styles.resultCount, top && styles.resultTop]}>{n}</Text>
-          </View>
+          <Animated.View key={o.id} layout={LinearTransition.duration(260)} entering={FadeIn.duration(200)} style={styles.result}>
+            <Bar share={max ? o.votes / max : 0} />
+            <View style={styles.resultLine}>
+              {top && !poll.open ? <Ionicons name="trophy" size={15} color={TEXT.primary} /> : null}
+              <Text style={[styles.resultText, top && styles.resultTop]} numberOfLines={1}>{o.label}</Text>
+              {o.id === poll.myVote ? <Text style={styles.yours}>{t('polls.yourVote')}</Text> : null}
+              <Text style={[styles.resultCount, top && styles.resultTop]}>{o.votes}</Text>
+            </View>
+            {names ? <Text style={styles.names}>{names}</Text> : null}
+          </Animated.View>
         );
       })}
     </View>
   );
+}
+
+function Bar({ share }: { share: number }) {
+  const x = useSharedValue(share);
+  useEffect(() => { x.value = withTiming(share, { duration: 320, easing: Easing.out(Easing.cubic) }); }, [share, x]);
+  const style = useAnimatedStyle(() => ({ transform: [{ scaleX: x.value }] }));
+  return <Animated.View style={[styles.bar, style]} />;
 }
 
 function endsIn(iso: string, t: TFunction): string {
@@ -238,26 +263,28 @@ const styles = StyleSheet.create({
   rows: { gap: 6 },
   voteBtn: { height: 50, borderRadius: RADIUS.pill, backgroundColor: TEXT.primary, alignItems: 'center', justifyContent: 'center' },
   voteBtnText: { fontFamily: UI_FONT, fontSize: 16, color: SURFACE.base },
-  voted: {
-    minHeight: 50, borderRadius: RADIUS.md, backgroundColor: SURFACE.active,
-    paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10,
+  maker: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  disc: {
+    width: 24, height: 24, borderRadius: RADIUS.pill, backgroundColor: SURFACE.active,
+    alignItems: 'center', justifyContent: 'center',
   },
-  votedText: { flex: 1, fontFamily: UI_FONT, fontSize: 15, color: TEXT.primary },
-  change: { fontFamily: UI_FONT, fontSize: 14, color: TEXT.secondary },
+  initials: { fontFamily: UI_FONT, fontSize: 9, color: TEXT.secondary },
+  makerText: { flex: 1, fontFamily: UI_FONT, fontSize: 13, color: TEXT.secondary },
 
   result: {
-    height: 44, borderRadius: RADIUS.md, backgroundColor: SURFACE.recessed, overflow: 'hidden',
-    paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8,
+    minHeight: 44, borderRadius: RADIUS.md, backgroundColor: SURFACE.recessed, overflow: 'hidden',
+    paddingHorizontal: 14, paddingVertical: 11, justifyContent: 'center', gap: 3,
   },
+  resultLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  names: { fontFamily: UI_FONT_REGULAR, fontSize: 13, lineHeight: 18, color: TEXT.secondary },
   // Full width, scaled from the left edge: a percentage width fell short.
-  bar: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, transformOrigin: 'left', backgroundColor: SURFACE.raised },
-  barTop: { backgroundColor: SURFACE.active },
+  bar: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, transformOrigin: 'left', backgroundColor: SURFACE.active },
   resultText: { flex: 1, fontFamily: UI_FONT_REGULAR, fontSize: 15, color: TEXT.secondary },
   resultTop: { fontFamily: UI_FONT, color: TEXT.primary },
   resultCount: { fontFamily: UI_FONT_REGULAR, fontSize: 15, color: TEXT.secondary },
   yours: { fontFamily: UI_FONT_REGULAR, fontSize: 12, color: TEXT.tertiary },
 
-  actions: { flexDirection: 'row', gap: 8 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   action: {
     height: 34, paddingHorizontal: 14, borderRadius: RADIUS.pill, backgroundColor: SURFACE.active,
     alignItems: 'center', justifyContent: 'center',

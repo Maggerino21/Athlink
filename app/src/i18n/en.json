@@ -265,7 +265,10 @@
     "isDone": "Done",
     "markDone": "Mark as done",
     "notDone": "Not done after all",
-    "removeThingBody": "It leaves {{name}}'s fines and no longer counts."
+    "removeThingBody": "It leaves {{name}}'s fines and no longer counts.",
+    "fineList": "Fine list",
+    "fineListEmpty": "The botsjef has not added any fines yet.",
+    "fineListFailed": "Could not load the list. Close it and try again."
   },
   "todo": {
     "title": "To do",
@@ -408,12 +411,11 @@
     "endsHours": "Ends in {{count}} h",
     "endsDays_one": "Ends in {{count}} day",
     "endsDays_other": "Ends in {{count}} days",
-    "secret": "Votes are secret. Results show when the vote ends.",
     "noVotes": "Nobody voted.",
     "yourVote": "your vote",
     "endNow": "End vote now",
     "endTitle": "End the vote now?",
-    "endBody": "Everyone sees the result straight away. Votes already in still count.",
+    "endBody": "Nobody can vote after this. Votes already in still count.",
     "remove": "Remove",
     "removeTitle": "Remove this poll?",
     "removeBody": "It disappears for the whole squad, votes and all.",
@@ -428,10 +430,18 @@
     "endPassedTitle": "Pick a later end",
     "endPassedBody": "The end time has already passed. Choose a time at least a few minutes from now.",
     "vote": "Vote",
-    "changeVote": "Change",
+    "changeVote": "Change vote",
     "you": "you",
     "reportTitle": "Report this poll?",
-    "reportBody": "The team admin and Players Lounge will look at it. You won't see it any more."
+    "reportBody": "The team admin and Players Lounge will look at it. You won't see it any more.",
+    "anonHint": "Nobody sees who voted for what.",
+    "openHint": "Everyone sees who voted for what.",
+    "by": "Made by {{name}}",
+    "byYou": "Made by you",
+    "noVotesYet": "No votes yet.",
+    "votesAre": "Votes are",
+    "anonymous": "Anonymous",
+    "withNames": "With names"
   },
   "activities": {
     "title": "Activities"

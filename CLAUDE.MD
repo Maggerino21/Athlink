@@ -315,6 +315,24 @@ per match via `matches.reminded_at`; a changed kick-off resets it). Times are Eu
   has no video player**: never import `expo-video` at the top of a file that phones get as an
   update; check `canVideo`, then `require`.
 
+- **Live** (`20261226120000_chat_live.sql`): with the app open, a chat message shows no
+  notification (`App.tsx` reads `data.kind`). It is felt instead (`incoming.ts`: a tap, and a pop
+  when the ringer is on) and counted on the tab. Typing goes phone to phone on `typing:<club_id>`
+  (`useTyping`), the only topic players may send on; on `chat:` only the database speaks. Scrolled
+  up, the thread stands still and an arrow counts what is new.
+- **App Store versions before 1.3.0 have no `expo-audio`**: same rule as `expo-video`, check then
+  `require`. They get the tap without the pop.
+
+### Polls (`20261211130000_polls.sql`, `20261226160000_polls_open_live.sql`)
+
+- **Anonymous or with names** (`polls.anonymous`), chosen when the poll is made and never changed
+  after: people vote on that promise. Names leave the server only through `polls_for_me()`, and only
+  for a poll with names. `cast_vote` refuses a vote in such a poll from an app too old to say so.
+- **Results always show live.** Any change sends a `poll` event (just the id) on the chat's channel;
+  phones then ask `polls_for_me()` again.
+- **The last vote ends the poll** (`end_full_polls`). People who cannot see it (blocked its maker,
+  reported it) are not waited for, and a team of one never fills a poll. `ended_by` gets no push.
+
 ### App Store safety (`20261222100000_app_store_safety.sql`)
 
 - **Delete account** is the `delete-account` Edge Function: photos, then
@@ -393,6 +411,9 @@ card is filled with its fine's `quiet` colour (`matteAccent().quiet`, half way b
 plain card; tune with `QUIET_MIX`). Players are listed by squad number. The write is
 `give_fine(rule, players[], note)`, which checks on the server that the caller is the fine
 manager.
+
+Everyone who is not the botsjef gets a **Fine list** button there instead (`FineListScreen`): the same
+fines and prices, read only.
 
 **A player's fines** (`PlayerFinesScreen`, page sheet) opens from the leaderboard, for anyone.
 The botsjef also gives a fine and registers a payment there. **Tapping a fine** anywhere opens

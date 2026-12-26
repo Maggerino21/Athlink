@@ -265,7 +265,10 @@
     "isDone": "Erledigt",
     "markDone": "Als erledigt markieren",
     "notDone": "Doch nicht erledigt",
-    "removeThingBody": "Sie verschwindet aus den Strafen von {{name}} und zählt nicht mehr."
+    "removeThingBody": "Sie verschwindet aus den Strafen von {{name}} und zählt nicht mehr.",
+    "fineList": "Strafenkatalog",
+    "fineListEmpty": "Der Kassenwart hat noch keine Strafen eingetragen.",
+    "fineListFailed": "Die Liste konnte nicht geladen werden. Schließe sie und versuche es noch einmal."
   },
   "todo": {
     "title": "Zu tun",
@@ -408,12 +411,11 @@
     "endsHours": "Endet in {{count}} Std.",
     "endsDays_one": "Endet in {{count}} Tag",
     "endsDays_other": "Endet in {{count}} Tagen",
-    "secret": "Die Abstimmung ist geheim. Das Ergebnis kommt, wenn sie endet.",
     "noVotes": "Niemand hat abgestimmt.",
     "yourVote": "deine Stimme",
     "endNow": "Jetzt beenden",
     "endTitle": "Abstimmung jetzt beenden?",
-    "endBody": "Alle sehen das Ergebnis sofort. Abgegebene Stimmen zählen weiter.",
+    "endBody": "Danach kann niemand mehr abstimmen. Abgegebene Stimmen zählen weiter.",
     "remove": "Entfernen",
     "removeTitle": "Umfrage entfernen?",
     "removeBody": "Sie verschwindet für das ganze Team, mitsamt den Stimmen.",
@@ -428,10 +430,18 @@
     "endPassedTitle": "Wähle ein späteres Ende",
     "endPassedBody": "Die Endzeit ist schon vorbei. Wähle eine Zeit, die mindestens ein paar Minuten entfernt ist.",
     "vote": "Abstimmen",
-    "changeVote": "Ändern",
+    "changeVote": "Stimme ändern",
     "you": "du",
     "reportTitle": "Diese Abstimmung melden?",
-    "reportBody": "Der Team-Admin und Players Lounge sehen sie sich an. Du siehst sie nicht mehr."
+    "reportBody": "Der Team-Admin und Players Lounge sehen sie sich an. Du siehst sie nicht mehr.",
+    "anonHint": "Niemand sieht, wer was gewählt hat.",
+    "openHint": "Alle sehen, wer was gewählt hat.",
+    "by": "Erstellt von {{name}}",
+    "byYou": "Erstellt von dir",
+    "noVotesYet": "Noch keine Stimmen.",
+    "votesAre": "Die Stimmen sind",
+    "anonymous": "Anonym",
+    "withNames": "Mit Namen"
   },
   "activities": {
     "title": "Aktivitäten"

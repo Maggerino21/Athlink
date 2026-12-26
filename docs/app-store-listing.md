@@ -21,7 +21,7 @@ FINE BOX: Give a fine in two taps. Everyone sees who owes what, who has paid and
 
 TEAM CHAT: One chat for the whole team, with photos and short videos.
 
-VOTES: Player of the match, who brings the cake, where to eat. Votes are secret until the poll closes.
+VOTES: Player of the match, who brings the cake, where to eat. Anonymous or with names, with live results.
 
 MATCHES: Every match in one place. Anyone on the team can add one.
 

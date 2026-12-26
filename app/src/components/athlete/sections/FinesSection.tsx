@@ -3,7 +3,8 @@
  *
  * Data comes from `useFineBox`; see that file for what each number means.
  * "Give a fine" opens `GiveFineScreen` as a sheet, where the fine list is
- * also edited. The botsjef's other tools live where the thing they change is:
+ * also edited. Everyone else gets "Fine list" in its place (`FineListScreen`),
+ * the same list to read. The botsjef's other tools live where the thing they change is:
  * - **Record a payment**: "Register payment" on the manager card (a list of
  *   who owes), or on a player's page.
  * - **Remove a fine**: tap it, and the button is on its sheet (FineDetail).
@@ -204,9 +205,9 @@ export default function FinesSection({ isActive }: { isActive?: boolean }) {
           // Scrolling away is the natural "never mind" for an open picker.
           onScrollBeginDrag={() => setPicking(null)}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={TEXT.tertiary} />}
-          // The botsjef's floating button sits over the list, so their list needs
-          // enough extra room at the end to scroll the last fine clear of it.
-          contentContainerStyle={{ paddingHorizontal: PAD, paddingTop: 14, paddingBottom: insets.bottom + TAB_BAR + 24 + (box.isFineManager ? 64 : 0), gap: GAP }}
+          // The floating button sits over the list, so the list needs enough
+          // extra room at the end to scroll the last fine clear of it.
+          contentContainerStyle={{ paddingHorizontal: PAD, paddingTop: 14, paddingBottom: insets.bottom + TAB_BAR + 24 + 64, gap: GAP }}
         >
           {/* A box nobody runs never fills. Say so, and who can fix it. */}
           {box.loaded && !box.hasManager && (
@@ -489,16 +490,16 @@ export default function FinesSection({ isActive }: { isActive?: boolean }) {
 
         </ScrollView>
 
-        {/* Only the botsjef sees this. Everything they can do lives behind it. */}
-        {box.isFineManager && (
+        {/* The botsjef gives a fine; everyone else looks up what one costs. */}
+        {box.loaded && (
           <View style={[styles.fabRow, { bottom: insets.bottom + TAB_BAR + 16 }]}>
             <PressableScale
               style={styles.fab}
               scaleTo={0.96}
               haptic="medium"
-              onPress={() => navigation.navigate('GiveFine')}
+              onPress={() => navigation.navigate(box.isFineManager ? 'GiveFine' : 'FineList')}
             >
-              <Text style={styles.fabText}>{t('fines.giveFine')}</Text>
+              <Text style={styles.fabText}>{t(box.isFineManager ? 'fines.giveFine' : 'fines.fineList')}</Text>
             </PressableScale>
           </View>
         )}

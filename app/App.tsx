@@ -13,6 +13,7 @@ import * as Notifications from 'expo-notifications';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { AuthProvider } from './src/context/AuthContext';
 import RootNavigator from './src/navigation/RootNavigator';
+import { isChatOpen } from './src/utils/chatOpen';
 
 /**
  * Stop rendering screens that are off-screen.
@@ -29,11 +30,16 @@ enableFreeze(true);
  * Show a notification that arrives while the app is open, as a banner — iOS
  * hides them by default. Taps are handled in HomeScreen, which opens the tab a
  * notification's `data.screen` names.
+ *
+ * Not chat messages: those arrive live, with a tap on the phone and a number on
+ * the tab (`useChat`). Nor a reaction, while you are looking at the chat.
  */
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false,
-  }),
+  handleNotification: async n => {
+    const kind = n.request.content.data?.kind;
+    const show = kind !== 'message' && !(kind === 'reaction' && isChatOpen());
+    return { shouldShowBanner: show, shouldShowList: show, shouldPlaySound: false, shouldSetBadge: false };
+  },
 });
 
 export default function App() {

@@ -78,7 +78,7 @@ export default function VoteScreen({ navigation, route }: Props) {
   return (
     <View style={styles.root}>
       <Header title={poll.question} onClose={() => navigation.goBack()} />
-      <Text style={styles.hint}>{t('polls.secret')}</Text>
+      <Text style={styles.hint}>{t(poll.anonymous ? 'polls.anonHint' : 'polls.openHint')}</Text>
 
       <ScrollView
         showsVerticalScrollIndicator={false}

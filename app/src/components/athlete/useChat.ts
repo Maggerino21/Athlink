@@ -24,6 +24,9 @@
  *   the server; removing the original empties the quotes here too.
  * - **Videos** are a photo message (the still, in `image`) with a `video` on
  *   top, so a phone that cannot play one still shows something.
+ * - **While the app is open** a message makes no notification (App.tsx): it is
+ *   felt instead (`feelIncoming`), and counted on the tab. Muted, it is felt only
+ *   when the chat is on screen.
  * - **Mentions** are worked out from the text when it is sent (utils/mentions).
  *
  * One instance lives in HomeScreen (it also feeds the tab badge) and is handed
@@ -31,12 +34,15 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
+import * as Notifications from 'expo-notifications';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { readCache, writeCache } from '../../utils/cache';
 import { findMentions } from '../../utils/mentions';
-import { notifyPollsChanged } from './usePolls';
+import { setChatOpen } from '../../utils/chatOpen';
+import { feelIncoming } from './incoming';
+import { notifyPollsChanged, pollsChangedElsewhere } from './usePolls';
 import { preparePhoto, primePhotoUrls, uploadPhoto } from './chatImages';
 import { uploadVideo, videoStill } from './chatVideo';
 
@@ -163,6 +169,8 @@ export function useChat(isActive: boolean) {
   const [hasOlder, setHasOlder] = useState(true);
   const [unread, setUnread] = useState(0);
   const [muted, setMutedState] = useState(false);
+  const mutedRef = useRef(muted);
+  mutedRef.current = muted;
   const [canModerate, setCanModerate] = useState(false);
   /** People this player blocked, and messages they reported. Both are hidden. */
   const [blocked, setBlockedIds] = useState<Set<string>>(
@@ -259,6 +267,7 @@ export function useChat(isActive: boolean) {
           if (m.senderId !== me && !blockedRef.current.has(m.senderId)) {
             if (activeRef.current) markRead();
             else setUnread(n => Math.min(99, n + 1));
+            if (AppState.currentState === 'active' && (activeRef.current || !mutedRef.current)) feelIncoming();
           }
         })
         .on('broadcast', { event: 'update' }, ({ payload }) => {
@@ -269,6 +278,8 @@ export function useChat(isActive: boolean) {
           const x = payload as { message_id: string; profile_id: string; emoji: ChatReaction | null };
           setMessages(prev => prev.map(m => (m.id === x.message_id ? withReaction(m, x.profile_id, x.emoji) : m)));
         })
+        // Not chat, but the team's one live channel: a vote, or a new or ended poll.
+        .on('broadcast', { event: 'poll' }, pollsChangedElsewhere)
         .subscribe((status, err) => {
           if (__DEV__) console.log('[chat] channel', status, err?.message ?? '');
           // Back after a drop: fetch what went past while we were away.
@@ -277,7 +288,7 @@ export function useChat(isActive: boolean) {
     })();
 
     const sub = AppState.addEventListener('change', s => {
-      if (s === 'active') { loadLatest(); loadUnread(); loadMembers(); }
+      if (s === 'active') { loadLatest(); loadUnread(); loadMembers(); pollsChangedElsewhere(); }
     });
     return () => {
       cancelled = true;
@@ -285,6 +296,21 @@ export function useChat(isActive: boolean) {
       if (channel) supabase.removeChannel(channel);
     };
   }, [club, me, loadLatest, loadMembers, loadHidden, loadUnread, markRead]);
+
+  // A notification for a message the live channel never brought: go and get it.
+  // The notification itself is not shown while the app is open.
+  useEffect(() => {
+    const sub = Notifications.addNotificationReceivedListener(n => {
+      const data = n.request.content.data;
+      if (data?.kind !== 'message') return;
+      setTimeout(() => {
+        if (!messagesRef.current.some(m => m.id === data.message_id)) { loadLatest(); loadUnread(); }
+      }, 1500);
+    });
+    return () => sub.remove();
+  }, [loadLatest, loadUnread]);
+
+  useEffect(() => { setChatOpen(isActive); return () => setChatOpen(false); }, [isActive]);
 
   // Opening the tab reads everything.
   useEffect(() => { if (isActive) markRead(); }, [isActive, markRead]);

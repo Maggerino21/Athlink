@@ -21,6 +21,10 @@
  *   player (`canVideo`) show it too, and say where to get one that has.
  * - Swipe a message right to answer it; the quote sits inside the new bubble,
  *   and tapping it goes to the original. Typing "@" lists teammates to name.
+ * - Scrolled up, new messages do not move what you are reading; an arrow counts
+ *   them and takes you back down.
+ * - Whoever is typing shows as breathing dots under the last message
+ *   (`useTyping`, `TypingBubble`).
  * - The composer rides the keyboard on the UI thread
  *   (react-native-keyboard-controller), sitting above the tab bar when the
  *   keyboard is down.
@@ -44,6 +48,8 @@ import haptics from '../../../utils/haptics';
 import { time as clock, weekdayDayMonth } from '../../../utils/format';
 import { CHAT_REACTIONS, quoteOf, type Chat, type ChatMessage, type ChatReaction, type Member, type Quoted } from '../useChat';
 import SwipeToReply from '../SwipeToReply';
+import TypingBubble from '../TypingBubble';
+import { useTyping } from '../useTyping';
 import { findMentions, mentionLabel, typingMention } from '../../../utils/mentions';
 import MessageMenu, { type MenuAction, type MenuTarget } from '../MessageMenu';
 import { usePhotoUrl, videoUrl } from '../chatImages';
@@ -70,6 +76,10 @@ const PHOTO_MAX_H = 310;
 const AVATAR = 30;
 const GUTTER = AVATAR + 8;
 const LIST_PAD = 10;
+/** A message this new slides in when it is first drawn; history does not. */
+const FRESH_MS = 5000;
+/** Scrolled further up than this, you are reading back: new messages leave the thread where it is. */
+const AWAY = 80;
 /** The row of reaction pills under a bubble, with its gap. */
 const REACTIONS_H = 32;
 /** The "replying to" strip over the composer. */
@@ -176,6 +186,24 @@ export default function ChatSection({ chat }: { chat: Chat }) {
     if (people.length) navigation.navigate('Reactions', { messageId: m.id, people });
   }, [chat.blocked, chat.members, chat.me, navigation]);
 
+  // Reading back: where the thread was when you left the bottom, so the arrow
+  // can say how many came since.
+  const [away, setAway] = useState(false);
+  const leftAt = useRef('');
+  const onScroll = (y: number) => {
+    const next = y > AWAY;
+    if (next === away) return;
+    leftAt.current = chat.messages[0]?.createdAt ?? '';
+    setAway(next);
+  };
+  const missed = away
+    ? chat.messages.filter(m => m.createdAt > leftAt.current && m.senderId !== chat.me).length : 0;
+  const toBottom = () => list.current?.scrollToOffset({ offset: 0, animated: true });
+
+  const live = useTyping(chat.messages[0]);
+  const typists = live.who.filter(id => !chat.blocked.has(id))
+    .map(id => chat.members.get(id)).filter((p): p is Member => !!p?.active);
+
   // Above the tab bar when the keyboard is down; on the keyboard when it is up.
   const rest = insets.bottom + TAB_BAR + 8;
   const lift = useAnimatedStyle(() => ({ paddingBottom: Math.max(rest, -height.value + 8) }));
@@ -184,6 +212,8 @@ export default function ChatSection({ chat }: { chat: Chat }) {
     if (!text.trim()) return;
     haptics.selection();
     chat.send(text, replyTo);
+    live.sent();
+    if (away) toBottom();
     setText('');
     setReplyTo(null);
   };
@@ -304,8 +334,15 @@ export default function ChatSection({ chat }: { chat: Chat }) {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.list}
+          onScroll={e => onScroll(e.nativeEvent.contentOffset.y)}
+          scrollEventThrottle={32}
+          // Only while reading back: at the bottom the thread should move.
+          // Index 0 is the typing bubble.
+          maintainVisibleContentPosition={away ? { minIndexForVisible: 1 } : undefined}
           onEndReached={() => chat.loadOlder()}
           onEndReachedThreshold={0.5}
+          // The list is upside down: its header is at the foot of the thread.
+          ListHeaderComponent={<TypingBubble people={typists} />}
           ListEmptyComponent={<Text style={styles.empty}>{t('chat.empty')}</Text>}
           renderItem={({ item, index }) => {
             const newer = msgs[index - 1];
@@ -342,6 +379,14 @@ export default function ChatSection({ chat }: { chat: Chat }) {
       </Reveal>
 
       <View>
+      {away && !people.length ? (
+        <Animated.View entering={ZoomIn.duration(160)} exiting={ZoomOut.duration(120)} style={styles.down}>
+          <PressableScale style={styles.downBtn} scaleTo={0.9} onPress={toBottom}>
+            {missed > 0 ? <Text style={styles.downCount}>{missed > 99 ? '99+' : missed}</Text> : null}
+            <Ionicons name="arrow-down" size={18} color={TEXT.primary} />
+          </PressableScale>
+        </Animated.View>
+      ) : null}
       {people.length ? (
         <Animated.View entering={FadeInDown.duration(140)} exiting={FadeOut.duration(100)} style={styles.people}>
           <ScrollView keyboardShouldPersistTaps="always" showsVerticalScrollIndicator={false}>
@@ -373,7 +418,7 @@ export default function ChatSection({ chat }: { chat: Chat }) {
           ref={input}
           value={text}
           onSelectionChange={e => setCursor(e.nativeEvent.selection.end)}
-          onChangeText={setText}
+          onChangeText={v => { setText(v); live.typed(v); }}
           placeholder={t('chat.placeholder')}
           placeholderTextColor={TEXT.faint}
           style={styles.input}
@@ -418,7 +463,8 @@ function Bubble({ m, mine, name, initials, showTime, day, t, me, blocked, member
   const row = useRef<React.ComponentRef<typeof View>>(null);
   const reply = useCallback(() => onReply(m), [onReply, m]);
   return (
-    <Animated.View entering={m.status === 'sending' ? FadeIn.duration(160) : undefined}>
+    <Animated.View entering={m.status === 'sending' ? FadeIn.duration(160)
+      : Date.now() - Date.parse(m.createdAt) < FRESH_MS ? FadeInDown.duration(200) : undefined}>
       {day ? <Text style={styles.day}>{day}</Text> : null}
       {name ? <Text style={styles.name}>{name}</Text> : null}
       <SwipeToReply enabled={m.status === 'sent' && !m.deleted} onReply={reply}>
@@ -690,6 +736,12 @@ const styles = StyleSheet.create({
   stripText: { flex: 1 },
   stripClose: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center' },
 
+  down: { position: 'absolute', right: 10, bottom: '100%', marginBottom: 8 },
+  downBtn: {
+    height: 42, minWidth: 42, paddingHorizontal: 12, borderRadius: RADIUS.pill, backgroundColor: SURFACE.active,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5,
+  },
+  downCount: { fontFamily: UI_FONT, fontSize: 14, color: TEXT.primary },
   // Floats over the thread, on top of the composer.
   people: {
     position: 'absolute', left: 10, right: 10, bottom: '100%', maxHeight: NAME_ROW_H * 4.5,

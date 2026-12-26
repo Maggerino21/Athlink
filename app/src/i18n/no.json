@@ -265,7 +265,10 @@
     "isDone": "Gjort",
     "markDone": "Merk som gjort",
     "notDone": "Ikke gjort likevel",
-    "removeThingBody": "Den forsvinner fra bøtene til {{name}} og teller ikke lenger."
+    "removeThingBody": "Den forsvinner fra bøtene til {{name}} og teller ikke lenger.",
+    "fineList": "Botliste",
+    "fineListEmpty": "Botsjefen har ikke lagt inn noen bøter ennå.",
+    "fineListFailed": "Fikk ikke hentet lista. Lukk den og prøv igjen."
   },
   "todo": {
     "title": "Å gjøre",
@@ -408,12 +411,11 @@
     "endsHours": "Slutter om {{count}} t",
     "endsDays_one": "Slutter om {{count}} dag",
     "endsDays_other": "Slutter om {{count}} dager",
-    "secret": "Stemmene er hemmelige. Resultatet vises når avstemningen er ferdig.",
     "noVotes": "Ingen stemte.",
     "yourVote": "din stemme",
     "endNow": "Avslutt nå",
     "endTitle": "Avslutte avstemningen nå?",
-    "endBody": "Alle ser resultatet med en gang. Stemmene som er gitt, teller fortsatt.",
+    "endBody": "Ingen kan stemme etter dette. Stemmene som er gitt, teller fortsatt.",
     "remove": "Fjern",
     "removeTitle": "Fjerne avstemningen?",
     "removeBody": "Den forsvinner for hele laget, med alle stemmene.",
@@ -428,10 +430,18 @@
     "endPassedTitle": "Velg en senere slutt",
     "endPassedBody": "Sluttiden har allerede passert. Velg et tidspunkt minst noen minutter fram.",
     "vote": "Stem",
-    "changeVote": "Endre",
+    "changeVote": "Endre stemme",
     "you": "deg",
     "reportTitle": "Rapportere avstemningen?",
-    "reportBody": "Lagadmin og Players Lounge ser på den. Du ser den ikke lenger."
+    "reportBody": "Lagadmin og Players Lounge ser på den. Du ser den ikke lenger.",
+    "anonHint": "Ingen ser hvem som stemte på hva.",
+    "openHint": "Alle ser hvem som stemte på hva.",
+    "by": "Laget av {{name}}",
+    "byYou": "Laget av deg",
+    "noVotesYet": "Ingen har stemt ennå.",
+    "votesAre": "Stemmene er",
+    "anonymous": "Anonyme",
+    "withNames": "Med navn"
   },
   "activities": {
     "title": "Aktiviteter"

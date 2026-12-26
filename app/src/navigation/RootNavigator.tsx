@@ -10,6 +10,7 @@ import HomeScreen from '../screens/athlete/HomeScreen';
 import EventDetailScreen from '../screens/athlete/EventDetailScreen';
 import BriefingScreen from '../screens/athlete/BriefingScreen';
 import GiveFineScreen from '../screens/athlete/GiveFineScreen';
+import FineListScreen from '../screens/athlete/FineListScreen';
 import PlayerFinesScreen from '../screens/athlete/PlayerFinesScreen';
 import FineDetailScreen, { fineSheetDetent } from '../screens/athlete/FineDetailScreen';
 import FineFormScreen from '../screens/athlete/FineFormScreen';
@@ -48,6 +49,8 @@ export type AthleteStackParamList = {
   EventDetail: { event: CalEvent };
   /** The botsjef hands out a fine. `playerId`: opened from that player's page, so they start picked. */
   GiveFine: { playerId?: string } | undefined;
+  /** What costs what, read only, for everyone but the botsjef. */
+  FineList: undefined;
   /** One player's fines, and what they still owe. From the leaderboard. */
   PlayerFines: { id: string; name: string };
   /** One fine. The botsjef can remove it here. */
@@ -182,6 +185,11 @@ function AthleteNavigator() {
             presentation: 'modal',
             contentStyle: { backgroundColor: SURFACE.base },
           }}
+        />
+        <AthleteStack.Screen
+          name="FineList"
+          component={FineListScreen}
+          options={{ presentation: 'modal', contentStyle: { backgroundColor: SURFACE.base } }}
         />
         <AthleteStack.Screen
           name="PlayerFines"
