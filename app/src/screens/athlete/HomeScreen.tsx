@@ -44,7 +44,7 @@ import { LANGUAGES } from '../../i18n/languages';
 import { StatusBar } from 'expo-status-bar';
 import { Tabs, type TabSelectedEvent } from 'react-native-screens';
 import type { NativeSyntheticEvent } from 'react-native';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import * as Notifications from 'expo-notifications';
 import { useTranslation } from 'react-i18next';
@@ -102,6 +102,9 @@ export default function HomeScreen() {
   const { t } = useTranslation();
   const { profile, signOut, deleteAccount, refreshProfile } = useAuth();
   const navigation = useNavigation<NativeStackNavigationProp<AthleteStackParamList>>();
+  const route = useRoute<RouteProp<AthleteStackParamList, 'AthleteHome'>>();
+  /** A message the chat should go to: a tapped announcement, or one just sent. */
+  const [showMessage, setShowMessage] = useState<string | null>(null);
   const [activeKey, setActiveKey] = useState<string>(SECTIONS[0].id);
   /**
    * Optimistic-concurrency token for the native tab selection, new in
@@ -179,11 +182,21 @@ export default function HomeScreen() {
   // also covers the tap that launched the app from cold.
   const lastResponse = Notifications.useLastNotificationResponse();
   useEffect(() => {
-    const screen = lastResponse?.notification.request.content.data?.screen;
+    const data = lastResponse?.notification.request.content.data;
+    const screen = data?.screen;
+    if (data?.kind === 'announcement' && typeof data.message_id === 'string') setShowMessage(data.message_id);
     const key = screen === 'fines' ? 'fines' : screen === 'activities' ? 'activities'
       : screen === 'chat' ? 'chat' : screen === 'schedule' ? 'schedule' : null;
     if (key) openTab(key);
   }, [lastResponse, openTab]);
+
+  const sent = route.params?.showMessage;
+  useEffect(() => {
+    if (!sent) return;
+    setShowMessage(sent);
+    openTab('chat');
+    navigation.setParams({ showMessage: undefined });
+  }, [sent, openTab, navigation]);
 
   const onTabSelected = useCallback((key: string, nextProvenance: number) => {
     setActiveKey(key);
@@ -280,6 +293,7 @@ export default function HomeScreen() {
   const openAccountMenu = useCallback(() => {
     haptics.selection();
     const items: { label: string; run: () => void }[] = [
+      ...(chat.canModerate ? [{ label: t('announce.new'), run: () => navigation.navigate('Announce') }] : []),
       { label: t('account.invite'), run: inviteTeammates },
       ...(chat.canModerate ? [{ label: t('roles.menu'), run: () => navigation.navigate('TeamRoles') }] : []),
       { label: profile?.squad_number != null ? `${t('account.squadNumber')}: ${profile.squad_number}` : t('account.squadNumber'), run: editNumber },
@@ -360,7 +374,7 @@ export default function HomeScreen() {
                 {!visited.has(id) ? null
                   : id === 'this-week' ? <HomeSection isActive={activeKey === id} onOpenFines={() => openTab('fines')} />
                   : Component ? <Component isActive={activeKey === id} />
-                  : <ChatSection chat={chat} />}
+                  : <ChatSection chat={chat} show={showMessage} onShown={() => setShowMessage(null)} />}
               </AthleteFrame>
             </BackdropLight>
           </Tabs.Screen>

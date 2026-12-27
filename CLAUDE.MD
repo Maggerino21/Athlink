@@ -323,6 +323,20 @@ per match via `matches.reminded_at`; a changed kick-off resets it). Times are Eu
 - **App Store versions before 1.3.0 have no `expo-audio`**: same rule as `expo-video`, check then
   `require`. They get the tap without the pop.
 
+### Announcements and pins (`20261227220000_announcements_pins.sql`)
+
+- **An announcement is a message** with `messages.announcement` set, sent by a team admin from the
+  avatar menu (`AnnounceScreen` → `send_announcement`). Title = the body's first line, text = the
+  rest (`announcementParts`). It is from the team: **never show who wrote it**. `sender_id` stays for
+  reports and account deletion. Versions of the app without this show it as that admin's message.
+- It **gets through mute and blocks**, both the notification and the thread. The notification
+  carries the title only; tapping it opens the chat with the announcement unfolded.
+- **Pins** (`messages.pinned_at`, `set_message_pinned`, admins only) show in `PinnedBar`. They are
+  read on their own, since a pin can be older than the page loaded, and a change is sent as a
+  `pin` event, not `update`: older apps would add the old message to their thread.
+- **Something that appears above a tab's list moves it**: pass `moved` to `Reveal`, or `TopFade`
+  keeps drawing the light of the old place and leaves a seam.
+
 ### Polls (`20261211130000_polls.sql`, `20261226160000_polls_open_live.sql`)
 
 - **Anonymous or with names** (`polls.anonymous`), chosen when the poll is made and never changed
@@ -439,7 +453,9 @@ spin-the-wheel prototype: nothing is saved, and **"Give to players" is hidden**
 real. It is never mocked.
 
 **Home leads with whatever comes first**, match or event, and Today counts both. Most teams
-only have matches, since events cannot be added from the phone. There is no stand-in data any
+only have matches, since events cannot be added from the phone. Under it, the rest of that day's
+matches. A match gives up its place 10 minutes after kick-off (`STAYS_MS`), by itself. A match's
+comment (`matches.notes`) shows here, on its Schedule card (one line) and in full on its sheet. There is no stand-in data any
 more: it hid an empty Home from us in development. **Fonts in `utils/type.ts` must load in
 `App.tsx` outside `__DEV__`** — a missing one is silently drawn in the system font.
 

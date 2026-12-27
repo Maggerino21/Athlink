@@ -10,6 +10,7 @@ import HomeScreen from '../screens/athlete/HomeScreen';
 import EventDetailScreen from '../screens/athlete/EventDetailScreen';
 import BriefingScreen from '../screens/athlete/BriefingScreen';
 import GiveFineScreen from '../screens/athlete/GiveFineScreen';
+import AnnounceScreen from '../screens/athlete/AnnounceScreen';
 import FineListScreen from '../screens/athlete/FineListScreen';
 import PlayerFinesScreen from '../screens/athlete/PlayerFinesScreen';
 import FineDetailScreen, { fineSheetDetent } from '../screens/athlete/FineDetailScreen';
@@ -38,7 +39,10 @@ export type AuthStackParamList = {
 };
 
 export type AthleteStackParamList = {
-  AthleteHome: undefined;
+  /** `showMessage`: open the chat at this message. */
+  AthleteHome: { showMessage?: string } | undefined;
+  /** A team admin tells everyone something. */
+  Announce: undefined;
   /**
    * Detail views are routes, not inline components, so iOS can present them
    * with `UISheetPresentationController` — see the note on the navigator below.
@@ -185,6 +189,11 @@ function AthleteNavigator() {
             presentation: 'modal',
             contentStyle: { backgroundColor: SURFACE.base },
           }}
+        />
+        <AthleteStack.Screen
+          name="Announce"
+          component={AnnounceScreen}
+          options={{ presentation: 'modal', contentStyle: { backgroundColor: SURFACE.base } }}
         />
         <AthleteStack.Screen
           name="FineList"

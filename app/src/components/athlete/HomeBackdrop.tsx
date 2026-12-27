@@ -205,12 +205,15 @@ export default function HomeBackdrop() {
 /**
  * Put directly above a tab's list, as its sibling: takes no room, and draws the
  * fade over the list's top edge. Outside a `BackdropLight` it draws nothing.
+ * `moved`: change it when something above pushes the list, so it measures again.
  */
-export function TopFade() {
+export function TopFade({ moved }: { moved?: unknown }) {
   const light = useContext(LightContext);
   const ref = useRef<ViewRef>(null);
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
   const glowStyle = useAnimatedStyle(() => ({ opacity: light ? light.glow.value : 0 }));
+  const remeasure = useRef<() => void>(() => {});
+  useEffect(() => { remeasure.current(); }, [moved]);
   if (!light || !light.size) return null;
   const W = light.size.w, H = light.size.h;
 
@@ -225,6 +228,7 @@ export function TopFade() {
       if (!at || at.x !== x || at.y !== y) setAt({ x, y });
     });
   };
+  remeasure.current = measure;
 
   // In the SVG's 0–100 space, the fade runs from y0 (fully covering) to y1 (gone).
   const top = at ? at.y - FADE_OVERLAP : 0;

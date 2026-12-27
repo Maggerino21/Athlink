@@ -462,7 +462,7 @@
     "remove": "Remove",
     "failed": "That didn't go through",
     "mutedTitle": "Chat muted",
-    "mutedBody": "You won't get notifications from the chat. Messages still show here.",
+    "mutedBody": "You won't get notifications from the chat, except announcements. Messages still show here.",
     "unmutedTitle": "Chat notifications on",
     "choosePhoto": "Choose photo",
     "takePhoto": "Take photo",
@@ -485,7 +485,12 @@
     "chooseMedia": "Choose photo or video",
     "videoLongTitle": "That video is too long",
     "videoLongBody": "Videos can be {{secs}} seconds at most. Pick it again to trim it.",
-    "videoTrim": "Trim a video"
+    "videoTrim": "Trim a video",
+    "announcement": "Announcement",
+    "pinned": "Pinned",
+    "pin": "Pin to the top",
+    "unpin": "Unpin",
+    "showInChat": "Show in chat"
   },
   "fineForm": {
     "newTitle": "New fine",
@@ -546,5 +551,13 @@
     "failed": "The role wasn't changed",
     "failedBody": "Check your connection and try again.",
     "loadFailed": "Couldn't load the team. Close and try again."
+  },
+  "announce": {
+    "new": "New announcement",
+    "title": "Title",
+    "text": "More details, if needed",
+    "pin": "Pin to the top of the chat",
+    "hint": "Everyone on the team gets it. It's sent from the team, without your name.",
+    "send": "Send to the team"
   }
 }

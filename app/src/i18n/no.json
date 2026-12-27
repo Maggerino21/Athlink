@@ -462,7 +462,7 @@
     "remove": "Fjern",
     "failed": "Det gikk ikke",
     "mutedTitle": "Chatten er dempet",
-    "mutedBody": "Du får ikke varsler fra chatten. Meldingene vises fortsatt her.",
+    "mutedBody": "Du får ikke varsler fra chatten, bortsett fra kunngjøringer. Meldingene vises fortsatt her.",
     "unmutedTitle": "Varsler fra chatten er på",
     "choosePhoto": "Velg bilde",
     "takePhoto": "Ta bilde",
@@ -485,7 +485,12 @@
     "chooseMedia": "Velg bilde eller video",
     "videoLongTitle": "Videoen er for lang",
     "videoLongBody": "Videoer kan vare i høyst {{secs}} sekunder. Velg den på nytt for å klippe den.",
-    "videoTrim": "Klipp video"
+    "videoTrim": "Klipp video",
+    "announcement": "Kunngjøring",
+    "pinned": "Festet",
+    "pin": "Fest øverst",
+    "unpin": "Løsne",
+    "showInChat": "Vis i chatten"
   },
   "fineForm": {
     "newTitle": "Ny bot",
@@ -546,5 +551,13 @@
     "failed": "Rollen ble ikke endret",
     "failedBody": "Sjekk nettet og prøv igjen.",
     "loadFailed": "Fikk ikke lastet laget. Lukk og prøv igjen."
+  },
+  "announce": {
+    "new": "Ny kunngjøring",
+    "title": "Tittel",
+    "text": "Mer info, hvis det trengs",
+    "pin": "Fest øverst i chatten",
+    "hint": "Alle på laget får den. Den sendes fra laget, uten navnet ditt.",
+    "send": "Send til laget"
   }
 }

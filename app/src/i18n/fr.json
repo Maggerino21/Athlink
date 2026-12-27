@@ -462,7 +462,7 @@
     "remove": "Supprimer",
     "failed": "Ça n'a pas marché",
     "mutedTitle": "Chat en sourdine",
-    "mutedBody": "Tu ne recevras plus de notifications du chat. Les messages restent visibles ici.",
+    "mutedBody": "Tu ne recevras plus de notifications du chat, sauf les annonces. Les messages restent visibles ici.",
     "unmutedTitle": "Notifications du chat activées",
     "choosePhoto": "Choisir une photo",
     "takePhoto": "Prendre une photo",
@@ -485,7 +485,12 @@
     "chooseMedia": "Choisir une photo ou une vidéo",
     "videoLongTitle": "La vidéo est trop longue",
     "videoLongBody": "Les vidéos durent {{secs}} secondes maximum. Choisis-la à nouveau pour la couper.",
-    "videoTrim": "Couper une vidéo"
+    "videoTrim": "Couper une vidéo",
+    "announcement": "Annonce",
+    "pinned": "Épinglé",
+    "pin": "Épingler en haut",
+    "unpin": "Désépingler",
+    "showInChat": "Voir dans le chat"
   },
   "fineForm": {
     "newTitle": "Nouvelle amende",
@@ -546,5 +551,13 @@
     "failed": "Le rôle n'a pas été changé",
     "failedBody": "Vérifie ta connexion et réessaie.",
     "loadFailed": "Impossible de charger l'équipe. Ferme et réessaie."
+  },
+  "announce": {
+    "new": "Nouvelle annonce",
+    "title": "Titre",
+    "text": "Plus de détails, si besoin",
+    "pin": "Épingler en haut du chat",
+    "hint": "Toute l'équipe la reçoit. Elle est envoyée par l'équipe, sans ton nom.",
+    "send": "Envoyer à l'équipe"
   }
 }

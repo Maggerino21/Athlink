@@ -31,7 +31,7 @@ const FADE_MS = 220;
 const SLOW_MS = 700;
 const EASE = Easing.bezier(0.22, 1, 0.36, 1);
 
-export default function Reveal({ ready, children }: { ready: boolean; children: React.ReactNode }) {
+export default function Reveal({ ready, moved, children }: { ready: boolean; /** See `TopFade`. */ moved?: unknown; children: React.ReactNode }) {
   const opacity = useSharedValue(ready ? 1 : 0);
   const [slow, setSlow] = useState(false);
 
@@ -50,7 +50,7 @@ export default function Reveal({ ready, children }: { ready: boolean; children: 
   // a live parent and its exit fade actually plays over the content's entry.
   return (
     <View style={styles.fill}>
-      {ready && <Animated.View style={[styles.fill, fade]}><TopFade />{children}</Animated.View>}
+      {ready && <Animated.View style={[styles.fill, fade]}><TopFade moved={moved} />{children}</Animated.View>}
       {!ready && slow && (
         <Animated.View
           entering={FadeIn.duration(FADE_MS)}

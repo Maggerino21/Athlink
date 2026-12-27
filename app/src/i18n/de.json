@@ -462,7 +462,7 @@
     "remove": "Entfernen",
     "failed": "Das hat nicht geklappt",
     "mutedTitle": "Chat stummgeschaltet",
-    "mutedBody": "Du bekommst keine Mitteilungen aus dem Chat. Die Nachrichten siehst du weiterhin hier.",
+    "mutedBody": "Du bekommst keine Mitteilungen aus dem Chat, außer Ankündigungen. Nachrichten siehst du hier weiterhin.",
     "unmutedTitle": "Chat-Mitteilungen an",
     "choosePhoto": "Foto auswählen",
     "takePhoto": "Foto aufnehmen",
@@ -485,7 +485,12 @@
     "chooseMedia": "Foto oder Video auswählen",
     "videoLongTitle": "Das Video ist zu lang",
     "videoLongBody": "Videos dürfen höchstens {{secs}} Sekunden lang sein. Wähle es noch einmal aus, um es zu kürzen.",
-    "videoTrim": "Video kürzen"
+    "videoTrim": "Video kürzen",
+    "announcement": "Ankündigung",
+    "pinned": "Angeheftet",
+    "pin": "Oben anheften",
+    "unpin": "Lösen",
+    "showInChat": "Im Chat zeigen"
   },
   "fineForm": {
     "newTitle": "Neue Strafe",
@@ -546,5 +551,13 @@
     "failed": "Die Rolle wurde nicht geändert",
     "failedBody": "Prüfe deine Verbindung und versuch es noch einmal.",
     "loadFailed": "Das Team konnte nicht geladen werden. Schließ die Seite und versuch es noch einmal."
+  },
+  "announce": {
+    "new": "Neue Ankündigung",
+    "title": "Titel",
+    "text": "Mehr Infos, falls nötig",
+    "pin": "Oben im Chat anheften",
+    "hint": "Alle im Team bekommen sie. Sie kommt vom Team, ohne deinen Namen.",
+    "send": "Ans Team senden"
   }
 }

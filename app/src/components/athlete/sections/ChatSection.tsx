@@ -25,6 +25,9 @@
  *   them and takes you back down.
  * - Whoever is typing shows as breathing dots under the last message
  *   (`useTyping`, `TypingBubble`).
+ * - An announcement (`AnnouncementCard`) is a card across the thread with no name
+ *   or disc: it is from the team. It shows its title; a tap opens the text. Pinned messages sit over the thread
+ *   (`PinnedBar`); team admins pin from the hold menu.
  * - The composer rides the keyboard on the UI thread
  *   (react-native-keyboard-controller), sitting above the tab bar when the
  *   keyboard is down.
@@ -46,7 +49,8 @@ import PressableScale from '../../ui/PressableScale';
 import Reveal from '../../ui/Reveal';
 import haptics from '../../../utils/haptics';
 import { time as clock, weekdayDayMonth } from '../../../utils/format';
-import { CHAT_REACTIONS, quoteOf, type Chat, type ChatMessage, type ChatReaction, type Member, type Quoted } from '../useChat';
+import { announcementParts, CHAT_REACTIONS, quoteOf, type Chat, type ChatMessage, type ChatReaction, type Member, type Quoted } from '../useChat';
+import PinnedBar from '../PinnedBar';
 import SwipeToReply from '../SwipeToReply';
 import TypingBubble from '../TypingBubble';
 import { useTyping } from '../useTyping';
@@ -88,7 +92,11 @@ const NAME_ROW_H = 46;
 /** The quote's fill inside your own near-white bubble; opaque, like every surface. */
 const QUOTE_ON_LIGHT = '#DCDDDF';
 
-export default function ChatSection({ chat }: { chat: Chat }) {
+export default function ChatSection({ chat, show, onShown }: {
+  chat: Chat;
+  /** Go to this message once it is here. */
+  show: string | null; onShown: () => void;
+}) {
   const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<AthleteStackParamList>>();
   const insets = useSafeAreaInsets();
@@ -102,6 +110,14 @@ export default function ChatSection({ chat }: { chat: Chat }) {
   const input = useRef<React.ComponentRef<typeof TextInput>>(null);
   const list = useRef<FlatList<ChatMessage>>(null);
   const [held, setHeld] = useState<MenuTarget | null>(null);
+  /** The announcements opened to their full text. */
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  const toggleOpen = useCallback((id: string) => setOpened(prev => {
+    const next = new Set(prev);
+    if (!next.delete(id)) next.add(id);
+    return next;
+  }), []);
+  const openUp = (id: string) => setOpened(prev => (prev.has(id) ? prev : new Set(prev).add(id)));
 
   /** Pick from the camera roll, or take one. One tap more than WhatsApp's, no settings. */
   const addPhoto = useCallback(() => {
@@ -224,11 +240,14 @@ export default function ChatSection({ chat }: { chat: Chat }) {
   }, []);
 
   const nameOf = useCallback((id: string) => (id === chat.me ? t('chat.you') : chat.members.get(id)?.short ?? '—'), [chat.me, chat.members, t]);
+  /** Who a message is from, in words: a teammate, or the team itself. */
+  const fromOf = useCallback((m: { senderId: string; announcement?: boolean }) => (
+    m.announcement ? t('chat.announcement') : nameOf(m.senderId)), [nameOf, t]);
   /** What a quote says: the words, "Photo", or that there is nothing to show. */
   const quoteText = useCallback((q: Quoted) => (
     q.deleted ? t('chat.removed')
-      : chat.blocked.has(q.senderId) || chat.reported.has(q.id) ? t('chat.quoteHidden')
-        : q.body ?? t(q.video ? 'chat.video' : 'chat.photo')
+      : (!q.announcement && chat.blocked.has(q.senderId)) || chat.reported.has(q.id) ? t('chat.quoteHidden')
+        : q.announcement ? announcementParts(q.body).title : q.body ?? t(q.video ? 'chat.video' : 'chat.photo')
   ), [chat.blocked, chat.reported, t]);
 
   // The name list: teammates matching what is typed after "@".
@@ -245,6 +264,11 @@ export default function ChatSection({ chat }: { chat: Chat }) {
     setText(start + text.slice(cursor).replace(/^ /, ''));
     setCursor(start.length);
   };
+
+  const setPin = useCallback(async (id: string, value: boolean) => {
+    const err = await chat.pin(id, value);
+    if (err) { haptics.error(); Alert.alert(t('chat.failed'), err); } else haptics.success();
+  }, [chat.pin, t]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onLongPress = useCallback((m: ChatMessage, y: number, height: number) => {
     if (m.deleted || m.status !== 'sent') return;
@@ -278,21 +302,23 @@ export default function ChatSection({ chat }: { chat: Chat }) {
       ...(m.body ? [{ label: t('chat.copy'), run: () => { Clipboard.setStringAsync(m.body!); } }] : []),
       ...(!mine ? [
         { label: t('chat.report'), run: report },
-        { label: t('chat.blockName', { name: first }), run: block },
+        // Nobody to block: it is from the team.
+        ...(m.announcement ? [] : [{ label: t('chat.blockName', { name: first }), run: block }]),
       ] : []),
+      ...(chat.canModerate ? [{ label: t(m.pinnedAt ? 'chat.unpin' : 'chat.pin'), run: () => setPin(m.id, !m.pinnedAt) }] : []),
       ...(mine || chat.canModerate ? [{ label: t('chat.remove'), run: remove, destructive: true }] : []),
     ];
     Keyboard.dismiss();
     setHeld({
-      id: m.id, mine, y, height, actions,
+      id: m.id, mine: mine && !m.announcement, y, height, actions,
       chosen: chat.me ? m.reactions?.[chat.me] ?? null : null,
       bubble: (
         <View style={styles.lifted}>
-          <MessageRow m={m} mine={mine} t={t} members={chat.members} quote={m.reply ? { name: nameOf(m.reply.senderId), text: quoteText(m.reply) } : null} />
+          <MessageRow m={m} mine={mine} t={t} members={chat.members} open={opened.has(m.id)} still quote={m.reply ? { name: fromOf(m.reply), text: quoteText(m.reply) } : null} />
         </View>
       ),
     });
-  }, [chat, t, startReply, nameOf, quoteText]);
+  }, [chat, t, startReply, fromOf, quoteText, setPin, opened]);
 
   const msgs = chat.messages;
 
@@ -301,6 +327,14 @@ export default function ChatSection({ chat }: { chat: Chat }) {
     const index = msgs.findIndex(x => x.id === id);
     if (index >= 0) list.current?.scrollToIndex({ index, viewPosition: 0.5, animated: true });
   };
+
+  // A tapped announcement: go to it as soon as the thread has it.
+  const here = !!show && msgs.some(x => x.id === show);
+  useEffect(() => {
+    if (!here || !show) return;
+    const timer = setTimeout(() => { goTo(show); openUp(show); onShown(); }, 350);
+    return () => clearTimeout(timer);
+  }, [here, show]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <Animated.View style={[styles.root, lift]}>
@@ -319,7 +353,17 @@ export default function ChatSection({ chat }: { chat: Chat }) {
         </PressableScale>
       </View>
 
-      <Reveal ready={chat.loaded}>
+      <View style={styles.thread}>
+      <PinnedBar
+        pins={chat.pins}
+        nameOf={fromOf}
+        canUnpin={chat.canModerate}
+        canShow={id => msgs.some(x => x.id === id)}
+        onShow={id => { goTo(id); openUp(id); }}
+        onUnpin={id => setPin(id, false)}
+        onOpen={() => Keyboard.dismiss()}
+      />
+      <Reveal ready={chat.loaded} moved={chat.pins.length > 0}>
         <FlatList
           ref={list}
           inverted
@@ -347,17 +391,17 @@ export default function ChatSection({ chat }: { chat: Chat }) {
           renderItem={({ item, index }) => {
             const newer = msgs[index - 1];
             const older = msgs[index + 1];
-            const mine = item.senderId === chat.me;
+            const mine = item.senderId === chat.me && !item.announcement;
             const newDay = !older || !sameDay(older.createdAt, item.createdAt);
-            const startsGroup = newDay || !older || older.senderId !== item.senderId || gap(older, item) > GROUP_MS;
-            const endsGroup = !newer || newer.senderId !== item.senderId || gap(item, newer) > GROUP_MS
+            const startsGroup = newDay || !older || !sameSender(older, item) || gap(older, item) > GROUP_MS;
+            const endsGroup = !newer || !sameSender(newer, item) || gap(item, newer) > GROUP_MS
               || !sameDay(item.createdAt, newer.createdAt);
             return (
               <Bubble
                 m={item}
                 mine={mine}
-                name={!mine && startsGroup ? chat.members.get(item.senderId)?.short ?? '—' : null}
-                initials={!mine && endsGroup ? getInitials(chat.members.get(item.senderId)?.name ?? '') || '?' : null}
+                name={!mine && !item.announcement && startsGroup ? chat.members.get(item.senderId)?.short ?? '—' : null}
+                initials={!mine && !item.announcement && endsGroup ? getInitials(chat.members.get(item.senderId)?.name ?? '') || '?' : null}
                 showTime={endsGroup}
                 day={newDay ? dayLabel(item.createdAt, t) : null}
                 t={t}
@@ -366,8 +410,10 @@ export default function ChatSection({ chat }: { chat: Chat }) {
                 me={chat.me}
                 blocked={chat.blocked}
                 members={chat.members}
-                quote={item.reply ? { name: nameOf(item.reply.senderId), text: quoteText(item.reply) } : null}
+                quote={item.reply ? { name: fromOf(item.reply), text: quoteText(item.reply) } : null}
                 onOpenQuote={goTo}
+                open={opened.has(item.id)}
+                onToggle={toggleOpen}
                 onReply={startReply}
                 onOpenReactions={showReactions}
                 onOpenPhoto={setViewing}
@@ -377,6 +423,7 @@ export default function ChatSection({ chat }: { chat: Chat }) {
           }}
         />
       </Reveal>
+      </View>
 
       <View>
       {away && !people.length ? (
@@ -402,7 +449,7 @@ export default function ChatSection({ chat }: { chat: Chat }) {
         </Animated.View>
       ) : null}
       <ReplyStrip
-        title={replyTo ? t('chat.replyingTo', { name: nameOf(replyTo.senderId) }) : null}
+        title={replyTo ? t('chat.replyingTo', { name: fromOf(replyTo) }) : null}
         text={replyTo ? quoteText(replyTo) : ''}
         onCancel={() => setReplyTo(null)}
       />
@@ -450,8 +497,9 @@ export default function ChatSection({ chat }: { chat: Chat }) {
 
 type OpenVideo = (v: NonNullable<ChatMessage['video']>) => void;
 
-function Bubble({ m, mine, name, initials, showTime, day, t, me, blocked, members, quote, onOpenQuote, onReply, onOpenReactions, onLongPress, onRetry, onOpenPhoto, onOpenVideo }: {
+function Bubble({ m, open, onToggle, mine, name, initials, showTime, day, t, me, blocked, members, quote, onOpenQuote, onReply, onOpenReactions, onLongPress, onRetry, onOpenPhoto, onOpenVideo }: {
   m: ChatMessage; mine: boolean; name: string | null;
+  open: boolean; onToggle: (id: string) => void;
   /** Set on the last message of someone else's group: that is where the disc sits. */
   initials: string | null; showTime: boolean; day: string | null;
   t: TFunction; me: string | null; blocked: Set<string>; members: Map<string, Member>;
@@ -470,7 +518,7 @@ function Bubble({ m, mine, name, initials, showTime, day, t, me, blocked, member
       <SwipeToReply enabled={m.status === 'sent' && !m.deleted} onReply={reply}>
       <View ref={row} collapsable={false}>
         <MessageRow
-          m={m} mine={mine} t={t} initials={initials} members={members} quote={quote}
+          m={m} open={open} onToggle={() => onToggle(m.id)} mine={mine} t={t} initials={initials} members={members} quote={quote}
           onOpenQuote={m.reply ? () => onOpenQuote(m.reply!.id) : undefined}
           onLongPress={() => row.current?.measureInWindow((_x, y, _w, h) => onLongPress(m, y, h))}
           onRetry={() => onRetry(m.clientId)}
@@ -483,7 +531,7 @@ function Bubble({ m, mine, name, initials, showTime, day, t, me, blocked, member
       {m.status === 'failed' ? (
         <Text style={[styles.meta, styles.metaMine]}>{t('chat.notSent')}</Text>
       ) : showTime ? (
-        <Text style={[styles.meta, mine && styles.metaMine]}>
+        <Text style={[styles.meta, mine && styles.metaMine, m.announcement && styles.metaTeam]}>
           {m.status === 'sending' ? t('chat.sending') : clock(m.createdAt)}
         </Text>
       ) : null}
@@ -492,11 +540,14 @@ function Bubble({ m, mine, name, initials, showTime, day, t, me, blocked, member
 }
 
 /** The bubble or photo alone, on its side. Also what MessageMenu lifts out. */
-function MessageRow({ m, mine, t, initials, members, quote, onOpenQuote, onLongPress, onRetry, onOpenPhoto, onOpenVideo }: {
+function MessageRow({ m, open, still, onToggle, mine, t, initials, members, quote, onOpenQuote, onLongPress, onRetry, onOpenPhoto, onOpenVideo }: {
   m: ChatMessage; mine: boolean; t: TFunction; initials?: string | null;
+  /** Announcements: opened to the text. `still` draws it as it is, without moving. */
+  open?: boolean; still?: boolean; onToggle?: () => void;
   members: Map<string, Member>; quote: QuoteLines | null; onOpenQuote?: () => void;
   onLongPress?: () => void; onRetry?: () => void; onOpenPhoto?: (p: ViewerPhoto) => void; onOpenVideo?: OpenVideo;
 }) {
+  if (m.announcement) return <AnnouncementCard m={m} t={t} open={!!open} still={still} onToggle={onToggle} onLongPress={onLongPress} />;
   const hasText = !!m.body || m.deleted;
   const avatar = initials ? (
     <View style={styles.avatar}>
@@ -536,6 +587,44 @@ function MessageRow({ m, mine, t, initials, members, quote, onOpenQuote, onLongP
         </View>
       ) : null}
     </>
+  );
+}
+
+/** From the team, to everyone: across the thread, with no name on it. The title until it is tapped. */
+function AnnouncementCard({ m, t, open, still, onToggle, onLongPress }: {
+  m: ChatMessage; t: TFunction; open: boolean; still?: boolean; onToggle?: () => void; onLongPress?: () => void;
+}) {
+  const { title, text } = announcementParts(m.body);
+  const more = !!text && !m.deleted;
+  // The text is laid out at full height all along; only the window onto it grows.
+  const full = useSharedValue(0);
+  const shown = useSharedValue(open ? 1 : 0);
+  useEffect(() => { shown.value = withTiming(open ? 1 : 0, { duration: 220 }); }, [open, shown]);
+  const room = useAnimatedStyle(() => ({ height: full.value * shown.value, opacity: shown.value }));
+  const turn = useAnimatedStyle(() => ({ transform: [{ rotate: `${shown.value * 180}deg` }] }));
+  return (
+    <PressableScale
+      style={[styles.team, m.deleted && styles.bubbleGone]}
+      scaleTo={0.985}
+      haptic={more ? undefined : 'none'}
+      onPress={more ? onToggle : undefined}
+      onLongPress={m.deleted ? undefined : onLongPress}
+    >
+      <View style={styles.teamHead}>
+        <Ionicons name="megaphone" size={14} color={TEXT.secondary} />
+        <Text style={styles.teamLabel}>{t('chat.announcement')}</Text>
+        {more ? <Animated.View style={turn}><Ionicons name="chevron-down" size={16} color={TEXT.tertiary} /></Animated.View> : null}
+      </View>
+      {m.deleted ? <Text style={[styles.body, styles.bodyGone]}>{t('chat.removed')}</Text>
+        : <Text style={styles.teamTitle}>{title}</Text>}
+      {!more ? null : still ? (open ? <Text style={styles.teamText}>{text}</Text> : null) : (
+        <Animated.View style={[styles.teamRoom, room]}>
+          <View style={styles.teamFull} onLayout={e => { full.value = e.nativeEvent.layout.height; }}>
+            <Text style={styles.teamText}>{text}</Text>
+          </View>
+        </Animated.View>
+      )}
+    </PressableScale>
   );
 }
 
@@ -605,7 +694,7 @@ function Reactions({ m, mine, me, blocked, onOpen }: {
   const chosen = me ? m.reactions?.[me] : undefined;
   return (
     <LayoutAnimationConfig skipEntering>
-      <Animated.View style={[styles.reactions, mine ? styles.reactionsMine : styles.reactionsTheirs, room]}>
+      <Animated.View style={[styles.reactions, m.announcement ? styles.reactionsTeam : mine ? styles.reactionsMine : styles.reactionsTheirs, room]}>
         {used.map(({ e, n }) => (
           <Animated.View key={e} entering={ZoomIn.duration(180)} exiting={ZoomOut.duration(120)}>
             <PressableScale
@@ -669,6 +758,11 @@ function PhotoTile({ m, onLongPress, onRetry, onOpen, onOpenVideo }: {
   );
 }
 
+/** One person's run of messages. An announcement is never part of one. */
+function sameSender(a: ChatMessage, b: ChatMessage): boolean {
+  return a.senderId === b.senderId && !a.announcement && !b.announcement;
+}
+
 function gap(a: ChatMessage, b: ChatMessage): number {
   return Math.abs(new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 }
@@ -691,6 +785,20 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 44, paddingLeft: 20, paddingRight: 12 },
   headerTitle: { fontFamily: DISPLAY_FONT, fontSize: 24, color: TEXT.primary, letterSpacing: -0.6 },
   mute: { width: 40, height: 40, borderRadius: RADIUS.pill, alignItems: 'center', justifyContent: 'center' },
+
+  thread: { flex: 1 },
+  team: {
+    borderRadius: RADIUS.lg, backgroundColor: SURFACE.raised, paddingHorizontal: 18, paddingVertical: 16,
+    marginTop: 10, marginBottom: 2,
+  },
+  teamHead: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 6 },
+  teamRoom: { overflow: 'hidden' },
+  teamFull: { position: 'absolute', left: 0, right: 0, top: 0 },
+  teamLabel: { flex: 1, fontFamily: UI_FONT, fontSize: 12, color: TEXT.secondary },
+  teamTitle: { fontFamily: DISPLAY_FONT, fontSize: 20, lineHeight: 26, color: TEXT.primary, letterSpacing: -0.4 },
+  teamText: { paddingTop: 6, fontFamily: UI_FONT_REGULAR, fontSize: 16, lineHeight: 22, color: TEXT.primary },
+  metaTeam: { marginLeft: 0, marginRight: 0, textAlign: 'center' },
+  reactionsTeam: { justifyContent: 'center' },
 
   list: { paddingHorizontal: LIST_PAD, paddingVertical: 8 },
   empty: {

@@ -79,6 +79,10 @@ const CARD_SLIM_H = 56;
 const ADD_SIZE = 44;
 const EVENT_CARD_BODY_H = 98;   // measured natural 97.33
 const EVENT_CARD_H = EVENT_CARD_BODY_H + 8;   // + its marginBottom
+/** The line a match's comment adds to its card: evNote's lineHeight + marginTop. */
+const NOTE_H = 24;
+/** A comment as one line, or null. The whole of it is in the sheet. */
+const noteLine = (e: CalEvent) => e.notes?.replace(/\s+/g, ' ').trim() || null;
 const REVEAL_PAD = 10;          // reveal paddingBottom
 const CARD_GAP = 8;
 
@@ -791,7 +795,7 @@ const MonthList = React.memo(function MonthList({
       const slim = d.isPast && !d.isToday && d.events.length === 0;
       const open = !!openDays[d.dateStr] && d.events.length > 0;
       y += (slim ? CARD_SLIM_H : CARD_FULL_H)
-         + (open ? d.events.length * EVENT_CARD_H + REVEAL_PAD : 0)
+         + (open ? d.events.reduce((h, e) => h + EVENT_CARD_H + (noteLine(e) ? NOTE_H : 0), REVEAL_PAD) : 0)
          + CARD_GAP;
     }
     return { offsets: out };
@@ -1190,9 +1194,10 @@ function DayEventCard({ event, onPress }: { event: CalEvent; onPress: () => void
   const meta = eventMeta(event.type);
   const accent = itemAccent(event);
   const sub = [event.start_time, event.location].filter(Boolean).join('  ·  ');
+  const note = noteLine(event);
   return (
     <PressableScale
-      style={[styles.evCard, { backgroundColor: accent.fill }]}
+      style={[styles.evCard, { backgroundColor: accent.fill }, note ? styles.evCardNoted : null]}
       scaleTo={0.975}
       dim={false}
       onPress={onPress}
@@ -1212,6 +1217,7 @@ function DayEventCard({ event, onPress }: { event: CalEvent; onPress: () => void
           The full title is one tap away in the sheet. */}
       <Text style={styles.evTitle} numberOfLines={1}>{event.title}</Text>
       {sub ? <Text style={styles.evSub} numberOfLines={1}>{sub}</Text> : null}
+      {note ? <Text allowFontScaling={false} style={styles.evNote} numberOfLines={1}>{note}</Text> : null}
     </PressableScale>
   );
 }
@@ -1378,6 +1384,11 @@ const styles = StyleSheet.create({
     height: EVENT_CARD_BODY_H,
     paddingHorizontal: 18, paddingVertical: 16,
     marginBottom: 8,
+  },
+  evCardNoted: { height: EVENT_CARD_BODY_H + NOTE_H },
+  evNote: {
+    fontFamily: UI_FONT_REGULAR, fontSize: 14, lineHeight: 18,
+    color: TEXT.primary, marginTop: 6,
   },
   evTypeRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 6 },
   evType: { fontFamily: UI_FONT, fontSize: 11, letterSpacing: 0.3 },

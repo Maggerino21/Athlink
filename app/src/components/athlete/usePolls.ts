@@ -13,6 +13,7 @@
  * Writes go through SECURITY DEFINER functions: create_poll, cast_vote,
  * end_poll, remove_poll. Voting is optimistic.
  */
+import type { TFunction } from 'i18next';
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
@@ -49,6 +50,15 @@ interface State { loaded: boolean; polls: Poll[] }
 
 /** Every mounted usePolls reloads when one of them changes something. */
 const listeners = new Set<() => void>();
+/** "Ends in 3 h". */
+export function endsIn(iso: string, t: TFunction): string {
+  const mins = Math.max(1, Math.round((new Date(iso).getTime() - Date.now()) / 60000));
+  if (mins < 60) return t('polls.endsMinutes', { count: mins });
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return t('polls.endsHours', { count: hours });
+  return t('polls.endsDays', { count: Math.round(hours / 24) });
+}
+
 export function notifyPollsChanged() { listeners.forEach(fn => fn()); }
 
 /** The same, for news from other phones: a rush of votes is one reload. */

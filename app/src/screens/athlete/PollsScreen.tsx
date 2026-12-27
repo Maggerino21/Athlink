@@ -25,7 +25,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAuth } from '../../context/AuthContext';
 import { getInitials } from '../../utils/initials';
-import { usePolls, notifyPollsChanged, type Poll, type PollOption } from '../../components/athlete/usePolls';
+import { usePolls, endsIn, notifyPollsChanged, type Poll, type PollOption } from '../../components/athlete/usePolls';
 import { SURFACE, TEXT, RADIUS } from '../../utils/tokens';
 import { DISPLAY_FONT, UI_FONT, UI_FONT_REGULAR } from '../../utils/type';
 import type { AthleteStackParamList } from '../../navigation/RootNavigator';
@@ -230,14 +230,6 @@ function Bar({ share }: { share: number }) {
   useEffect(() => { x.value = withTiming(share, { duration: 320, easing: Easing.out(Easing.cubic) }); }, [share, x]);
   const style = useAnimatedStyle(() => ({ transform: [{ scaleX: x.value }] }));
   return <Animated.View style={[styles.bar, style]} />;
-}
-
-function endsIn(iso: string, t: TFunction): string {
-  const mins = Math.max(1, Math.round((new Date(iso).getTime() - Date.now()) / 60000));
-  if (mins < 60) return t('polls.endsMinutes', { count: mins });
-  const hours = Math.round(mins / 60);
-  if (hours < 24) return t('polls.endsHours', { count: hours });
-  return t('polls.endsDays', { count: Math.round(hours / 24) });
 }
 
 const styles = StyleSheet.create({

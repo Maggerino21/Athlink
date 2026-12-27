@@ -29,6 +29,11 @@
  *   when the chat is on screen.
  * - **Mentions** are worked out from the text when it is sent (utils/mentions).
  *
+ * - **Announcements** are messages from the team: `announcement` is set, the
+ *   title is the body's first line (`announcementParts`), and blocking the admin
+ *   who wrote it does not hide it. **Pins** are their own short list, since a
+ *   pinned message can be older than the page that is loaded.
+ *
  * One instance lives in HomeScreen (it also feeds the tab badge) and is handed
  * to ChatSection, so the subscription survives switching tabs.
  */
@@ -70,12 +75,21 @@ export interface ChatMessage {
   mentions?: string[];
   /** The message this one answers. */
   reply?: Quoted | null;
+  /** From the team rather than a person. Never show `senderId` for it. */
+  announcement?: boolean;
+  pinnedAt?: string | null;
 }
 
-export interface Quoted { id: string; senderId: string; body: string | null; photo: boolean; video?: boolean; deleted: boolean }
+/** An announcement's title, and the text under it. */
+export function announcementParts(body: string | null): { title: string; text: string } {
+  const [title, ...rest] = (body ?? '').split('\n');
+  return { title, text: rest.join('\n') };
+}
+
+export interface Quoted { id: string; senderId: string; body: string | null; photo: boolean; video?: boolean; deleted: boolean; announcement?: boolean }
 
 export const quoteOf = (m: ChatMessage): Quoted =>
-  ({ id: m.id, senderId: m.senderId, body: m.body, photo: !!m.image, video: !!m.video, deleted: m.deleted });
+  ({ id: m.id, senderId: m.senderId, body: m.body, photo: !!m.image, video: !!m.video, deleted: m.deleted, announcement: m.announcement });
 
 export interface Member {
   id: string; name: string; avatarUrl: string | null;
@@ -93,12 +107,13 @@ type Row = {
   image_path?: string | null; image_w?: number | null; image_h?: number | null;
   video_path?: string | null; video_secs?: number | null;
   mentions?: string[] | null;
-  reply?: { id: string; sender_id: string; body: string | null; image_path: string | null; video_path?: string | null; deleted_at: string | null } | null;
+  announcement?: boolean; pinned_at?: string | null;
+  reply?: { id: string; sender_id: string; body: string | null; image_path: string | null; video_path?: string | null; deleted_at: string | null; announcement?: boolean } | null;
   message_reactions?: { profile_id: string; emoji: ChatReaction }[];
 };
 
-const COLUMNS = `id, client_id, sender_id, body, created_at, deleted_at, image_path, image_w, image_h, video_path, video_secs, mentions,
-  reply:reply_to(id, sender_id, body, image_path, video_path, deleted_at),
+const COLUMNS = `id, client_id, sender_id, body, created_at, deleted_at, image_path, image_w, image_h, video_path, video_secs, mentions, announcement, pinned_at,
+  reply:reply_to(id, sender_id, body, image_path, video_path, deleted_at, announcement),
   message_reactions(profile_id, emoji)`;
 
 const fromRow = (r: Row): ChatMessage => ({
@@ -107,9 +122,10 @@ const fromRow = (r: Row): ChatMessage => ({
   image: r.image_path ? { path: r.image_path, w: r.image_w ?? 1, h: r.image_h ?? 1 } : undefined,
   video: r.video_path ? { path: r.video_path, secs: r.video_secs ?? 0 } : undefined,
   mentions: r.mentions ?? [],
+  announcement: !!r.announcement, pinnedAt: r.pinned_at ?? null,
   reply: r.reply ? {
     id: r.reply.id, senderId: r.reply.sender_id, body: r.reply.body,
-    photo: !!r.reply.image_path, video: !!r.reply.video_path, deleted: !!r.reply.deleted_at,
+    photo: !!r.reply.image_path, video: !!r.reply.video_path, deleted: !!r.reply.deleted_at, announcement: !!r.reply.announcement,
   } : null,
   reactions: r.message_reactions
     ? Object.fromEntries(r.message_reactions.map(x => [x.profile_id, x.emoji]))
@@ -128,7 +144,7 @@ const withReaction = (m: ChatMessage, who: string, emoji: ChatReaction | null): 
 };
 
 /** RFC 4122 v4 from Math.random — unique enough to tell a phone's sends apart. */
-function uuid(): string {
+export function uuid(): string {
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
     const r = (Math.random() * 16) | 0;
     return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
@@ -154,6 +170,13 @@ function merge(list: ChatMessage[], incoming: ChatMessage[]): ChatMessage[] {
   return [...byClient.values()].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
 }
 
+/** The pins after this message changed: in, out, or as it was. Newest pin first. */
+function withPin(pins: ChatMessage[], m: ChatMessage): ChatMessage[] {
+  const rest = pins.filter(p => p.id !== m.id);
+  if (!m.pinnedAt || m.deleted) return rest.length === pins.length ? pins : rest;
+  return [m, ...rest].sort((a, b) => ((a.pinnedAt ?? '') < (b.pinnedAt ?? '') ? 1 : -1));
+}
+
 export function useChat(isActive: boolean) {
   const { profile } = useAuth();
   const club = profile?.club_id ?? null;
@@ -161,6 +184,9 @@ export function useChat(isActive: boolean) {
 
   const [messages, setMessages] = useState<ChatMessage[]>(
     () => (me && readCache<ChatMessage[]>(me, 'chat')) || [],
+  );
+  const [pins, setPins] = useState<ChatMessage[]>(
+    () => (me && readCache<ChatMessage[]>(me, 'chat-pins')) || [],
   );
   const messagesRef = useRef(messages);
   messagesRef.current = messages;
@@ -190,6 +216,11 @@ export function useChat(isActive: boolean) {
     const { data, error } = await supabase.from('messages')
       .select(COLUMNS)
       .eq('club_id', club).order('created_at', { ascending: false }).limit(PAGE);
+    // Beside it, not before it: the thread does not wait for the pins.
+    supabase.from('messages').select(COLUMNS)
+      .eq('club_id', club).not('pinned_at', 'is', null).is('deleted_at', null)
+      .order('pinned_at', { ascending: false }).limit(20)
+      .then(res => { if (res.data) setPins((res.data as unknown as Row[]).map(fromRow)); }, () => {});
     setLoaded(true);
     if (error) return; // keep what is on screen
     setMessages(prev => merge(prev, (data as unknown as Row[]).map(fromRow)));
@@ -264,7 +295,8 @@ export function useChat(isActive: boolean) {
         .on('broadcast', { event: 'message' }, ({ payload }) => {
           const m = fromRow(payload as Row);
           setMessages(prev => merge(prev, [m]));
-          if (m.senderId !== me && !blockedRef.current.has(m.senderId)) {
+          setPins(prev => withPin(prev, m));
+          if (m.senderId !== me && (m.announcement || !blockedRef.current.has(m.senderId))) {
             if (activeRef.current) markRead();
             else setUnread(n => Math.min(99, n + 1));
             if (AppState.currentState === 'active' && (activeRef.current || !mutedRef.current)) feelIncoming();
@@ -272,7 +304,17 @@ export function useChat(isActive: boolean) {
         })
         .on('broadcast', { event: 'update' }, ({ payload }) => {
           const m = fromRow(payload as Row);
-          setMessages(prev => (m.deleted ? emptyQuotes(merge(prev, [m]), m.id) : merge(prev, [m])));
+          setPins(prev => withPin(prev, m));
+          setMessages(prev => {
+            // Older than what is loaded: adding it would leave a hole above it.
+            const next = prev.some(x => x.clientId === m.clientId) ? merge(prev, [m]) : prev;
+            return m.deleted ? emptyQuotes(next, m.id) : next;
+          });
+        })
+        .on('broadcast', { event: 'pin' }, ({ payload }) => {
+          const m = fromRow(payload as Row);
+          setPins(prev => withPin(prev, m));
+          setMessages(prev => prev.map(x => (x.id === m.id ? { ...x, pinnedAt: m.pinnedAt } : x)));
         })
         .on('broadcast', { event: 'reaction' }, ({ payload }) => {
           const x = payload as { message_id: string; profile_id: string; emoji: ChatReaction | null };
@@ -302,7 +344,7 @@ export function useChat(isActive: boolean) {
   useEffect(() => {
     const sub = Notifications.addNotificationReceivedListener(n => {
       const data = n.request.content.data;
-      if (data?.kind !== 'message') return;
+      if (data?.kind !== 'message' && data?.kind !== 'announcement') return;
       setTimeout(() => {
         if (!messagesRef.current.some(m => m.id === data.message_id)) { loadLatest(); loadUnread(); }
       }, 1500);
@@ -323,6 +365,8 @@ export function useChat(isActive: boolean) {
         ...m, image: { ...m.image, localUri: undefined }, video: m.video && { ...m.video, localUri: undefined },
       } : m)));
   }, [messages, loaded, me]);
+
+  useEffect(() => { if (me) writeCache(me, 'chat-pins', pins); }, [pins, me]);
 
   useEffect(() => {
     if (!me) return;
@@ -419,7 +463,19 @@ export function useChat(isActive: boolean) {
     const { error } = await supabase.rpc('delete_message', { p_id: id });
     if (!error) setMessages(prev => emptyQuotes(
       prev.map(m => (m.id === id ? { ...m, body: null, image: undefined, video: undefined, deleted: true } : m)), id));
+    if (!error) setPins(prev => prev.filter(p => p.id !== id));
     return error?.message ?? null;
+  }, []);
+
+  /** Put a message at the top of the chat, or take it down. Team admins only. */
+  const pin = useCallback(async (id: string, value: boolean) => {
+    const { error } = await supabase.rpc('set_message_pinned', { p_id: id, p_pinned: value });
+    if (error) return error.message;
+    const pinnedAt = value ? new Date().toISOString() : null;
+    const m = messagesRef.current.find(x => x.id === id);
+    setPins(prev => (m ? withPin(prev, { ...m, pinnedAt }) : value ? prev : prev.filter(p => p.id !== id)));
+    setMessages(prev => prev.map(x => (x.id === id ? { ...x, pinnedAt } : x)));
+    return null;
   }, []);
 
   /** Tap an emoji: set it, swap to it, or take it back if it was already yours. */
@@ -453,12 +509,14 @@ export function useChat(isActive: boolean) {
     return null;
   }, []);
 
-  const visible = useMemo(
-    () => messages.filter(m => !blocked.has(m.senderId) && !reported.has(m.id)),
-    [messages, blocked, reported],
+  const shown = useCallback(
+    (m: ChatMessage) => (m.announcement || !blocked.has(m.senderId)) && !reported.has(m.id),
+    [blocked, reported],
   );
+  const visible = useMemo(() => messages.filter(shown), [messages, shown]);
+  const visiblePins = useMemo(() => pins.filter(shown), [pins, shown]);
 
-  return { messages: visible, blocked, reported, report, setBlocked, members, loaded, hasOlder, unread, muted, setMuted, canModerate, reloadMembers: loadMembers, send, sendPhoto, sendVideo, retry, remove, react, loadOlder, me };
+  return { messages: visible, pins: visiblePins, pin, blocked, reported, report, setBlocked, members, loaded, hasOlder, unread, muted, setMuted, canModerate, reloadMembers: loadMembers, send, sendPhoto, sendVideo, retry, remove, react, loadOlder, me };
 }
 
 export type Chat = ReturnType<typeof useChat>;

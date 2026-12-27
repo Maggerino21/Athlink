@@ -10,6 +10,11 @@
  *   the next match sits above it as one small line; when it is the match, the
  *   match is the headline and is not said twice. Most teams only have matches —
  *   events cannot be added from the phone.
+ * - **Under it, the rest of that day's matches**, one line each: a cup day has
+ *   seven or more. A match gives up its place ten minutes after kick-off and the
+ *   next one moves up, with nobody touching anything (`useMinute`).
+ * - **Open polls**, up to three, the ones you have not voted in first. Vote from
+ *   here; with none open there is nothing here at all.
  * - **Where it turns dark, a section headline** in Schedule's and the fine
  *   box's face, then **boxes of different sizes** — a tall one beside two
  *   stacked — in Schedule's greys. No colour: Schedule's day cards do not use
@@ -22,6 +27,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { onCalendarChanged } from '../../../utils/calendarBus';
 import { View, Text, StyleSheet, ScrollView, RefreshControl } from 'react-native';
+import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -35,7 +41,8 @@ import PressableScale from '../../ui/PressableScale';
 import Crest from '../../ui/Crest';
 import type { AthleteStackParamList } from '../../../navigation/RootNavigator';
 import { useFineBox } from '../useFineBox';
-import { usePolls } from '../usePolls';
+import { Ionicons } from '@expo/vector-icons';
+import { usePolls, endsIn, type Poll } from '../usePolls';
 import { SURFACE, TEXT, RADIUS } from '../../../utils/tokens';
 import { DISPLAY_FONT, THIN_FONT, LIGHT_FONT, UI_FONT, UI_FONT_REGULAR } from '../../../utils/type';
 import { time as localTime } from '../../../utils/format';
@@ -57,6 +64,27 @@ const BENTO_H = 232;
 const TAB_BAR = 49;
 const BOTTOM_GAP = 12;
 
+/** More open polls than this, and the rest are behind "+2 more". */
+const POLLS_SHOWN = 3;
+
+/** How long a match stays the next one after its kick-off. */
+const STAYS_MS = 10 * 60_000;
+/** Is this match still to be shown at `now`? */
+const matchAhead = (m: { match_date: string }, now: number) => new Date(m.match_date).getTime() + STAYS_MS > now;
+
+/** The time to the minute, while the tab is in view. Redraws once a minute at most. */
+function useMinute(on: boolean): number {
+  const read = () => Math.floor(Date.now() / 60_000) * 60_000;
+  const [minute, setMinute] = useState(read);
+  useEffect(() => {
+    if (!on) return;
+    setMinute(read());
+    const timer = setInterval(() => setMinute(read()), 5000);
+    return () => clearInterval(timer);
+  }, [on]);
+  return minute;
+}
+
 interface NextMatch {
   id: string;
   opponent: string;
@@ -64,6 +92,8 @@ interface NextMatch {
   is_home: boolean | null;
   opponent_logo_url: string | null;
   location: string | null;
+  /** The team's own comment. Absent in a cache from before it was read. */
+  notes?: string | null;
 }
 
 interface UpcomingEvent {
@@ -92,7 +122,7 @@ function fromCache(userId: string | undefined): HomeCache | undefined {
   const now = Date.now();
   const ahead = (iso: string) => new Date(iso).getTime() >= now;
   return {
-    matches: c.matches.filter(m => ahead(m.match_date)),
+    matches: c.matches.filter(m => matchAhead(m, now)),
     events: c.events.filter(e => ahead(e.event_date)),
   };
 }
@@ -102,7 +132,8 @@ export default function HomeSection({ isActive, onOpenFines }: { isActive?: bool
   const { profile } = useAuth();
   const insets = useSafeAreaInsets();
   const [cached] = useState(() => fromCache(profile?.id));
-  const [matches, setMatches] = useState<NextMatch[]>(cached?.matches ?? []);
+  const [allMatches, setMatches] = useState<NextMatch[]>(cached?.matches ?? []);
+  const now = useMinute(isActive !== false);
   const [events, setEvents] = useState<UpcomingEvent[]>(cached?.events ?? []);
   // What you owe the box. Its own load and cache too, so Home never waits on
   // it — the card says nothing until the number is real.
@@ -111,6 +142,7 @@ export default function HomeSection({ isActive, onOpenFines }: { isActive?: bool
   // Open polls you have not voted in. The To do tile (parked staff tasks and
   // feedback) gave way to this; Schedule still shows tasks on their day.
   const polls = usePolls(isActive);
+  const { reload: reloadPolls } = polls;
   const navigation = useNavigation<NativeStackNavigationProp<AthleteStackParamList>>();
   /** Nothing below the header is drawn until this — see `Reveal`. */
   const [loaded, setLoaded] = useState(!!cached);
@@ -123,16 +155,16 @@ export default function HomeSection({ isActive, onOpenFines }: { isActive?: bool
         profile.club_id
           ? supabase
               .from('matches')
-              .select('id, opponent, match_date, is_home, opponent_logo_url, location')
+              .select('id, opponent, match_date, is_home, opponent_logo_url, location, notes')
               .eq('club_id', profile.club_id)
               .eq('status', 'upcoming')
               // Fixtures a coach removed are hidden, not deleted — a real DELETE
               // would be undone by the next provider sync. Every read must filter.
               .is('suppressed_at', null)
-              .gte('match_date', new Date().toISOString())
+              .gt('match_date', new Date(Date.now() - STAYS_MS).toISOString())
               .order('match_date', { ascending: true })
-              // More than one: a cup day has several, and Today counts them.
-              .limit(10)
+              // More than one: a cup day has several, and all of them show.
+              .limit(30)
           : Promise.resolve({ data: [], error: null }),
 
         // Squad-wide events have NO event_assignments rows, and RLS only lets an
@@ -178,20 +210,31 @@ export default function HomeSection({ isActive, onOpenFines }: { isActive?: bool
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await fetchData();
+    await Promise.all([fetchData(), reloadPolls()]);
     setRefreshing(false);
-  }, [fetchData]);
+  }, [fetchData, reloadPolls]);
 
   // ── Derived ────────────────────────────────────────────────────────────────
 
+  const matches = allMatches.filter(m => matchAhead(m, now));
   const match = matches[0] ?? null;
   const event = events[0] ?? null;
   const matchLeads = !!match && (!event || match.match_date <= event.event_date);
   const lead = matchLeads
-    ? { title: matchTitle(match, t), iso: match.match_date, location: match.location }
+    ? { title: matchTitle(match, t), iso: match.match_date, location: match.location, note: match.notes?.trim() || null }
     : event
-      ? { title: event.title, iso: event.event_date, location: event.location }
+      ? { title: event.title, iso: event.event_date, location: event.location, note: null }
       : null;
+
+  const matchDays = match ? calendarDaysUntil(match.match_date) : 0;
+  const thatDay = matches.filter(m => calendarDaysUntil(m.match_date) === matchDays);
+  // Under a match: the others that day. Under an event on a matchday: all of
+  // them, in place of the one small line above it.
+  const eventOnMatchday = !matchLeads && !!event && !!match && calendarDaysUntil(event.event_date) === matchDays;
+  const then = matchLeads ? thatDay.slice(1) : eventOnMatchday ? thatDay : [];
+
+  // On every line or on none: a gap would read as "nobody knows where".
+  const places = then.some(m => m.location !== lead?.location);
 
   /** What is still to come today, matches and events together, in order. */
   const todayList = [
@@ -208,6 +251,7 @@ export default function HomeSection({ isActive, onOpenFines }: { isActive?: bool
     .map(x => ({ id: x.id, title: x.title, time: startTime(x.iso) }));
   const todayCount = todayList.length;
   const pollCount = polls.waiting;
+  const openPolls = polls.polls.filter(p => p.open).sort((a, b) => Number(!!a.myVote) - Number(!!b.myVote));
 
   const bottom = insets.bottom + TAB_BAR + BOTTOM_GAP;
 
@@ -224,20 +268,69 @@ export default function HomeSection({ isActive, onOpenFines }: { isActive?: bool
           }
         >
           <View style={styles.lead}>
-            {event && !matchLeads ? <MatchLine match={match} t={t} /> : null}
+            {event && !matchLeads && !eventOnMatchday ? <MatchLine match={match} t={t} /> : null}
 
-            <Text style={styles.headline} numberOfLines={2}>
-              {lead ? lead.title : t('home.nothingPlanned')}
-            </Text>
-            {lead ? (
-              <Text style={styles.headlineMeta} numberOfLines={1}>
-                {[relativeDay(calendarDaysUntil(lead.iso), t), startTime(lead.iso), lead.location].filter(Boolean).join('  ·  ')}
+            {/* Keyed, so the next one fades in when it takes over. */}
+            <Animated.View key={lead ? lead.title + lead.iso : 'none'} entering={FadeIn.duration(320)}>
+              <Text style={styles.headline} numberOfLines={2}>
+                {lead ? lead.title : t('home.nothingPlanned')}
               </Text>
+              {lead ? (
+                <Text style={styles.headlineMeta} numberOfLines={1}>
+                  {[relativeDay(calendarDaysUntil(lead.iso), t), startTime(lead.iso), lead.location].filter(Boolean).join('  ·  ')}
+                </Text>
+              ) : null}
+              {lead?.note ? <Text style={styles.headlineNote} numberOfLines={3}>{lead.note}</Text> : null}
+            </Animated.View>
+
+            {then.length > 0 ? (
+              <View style={styles.then}>
+                {then.map(m => (
+                  <Animated.View key={m.id} layout={LinearTransition.duration(320)} entering={FadeIn.duration(200)}
+                    exiting={FadeOut.duration(160)} style={styles.thenRow}>
+                    <Text style={styles.thenTime}>{startTime(m.match_date) ?? '–'}</Text>
+                    <Crest url={m.opponent_logo_url} name={m.opponent} size={20} />
+                    <View style={styles.thenBody}>
+                      <Text style={styles.thenName} numberOfLines={1}>
+                        {m.is_home === false ? t('schedule.awayVs', { opponent: m.opponent }) : m.opponent}
+                      </Text>
+                      {m.notes?.trim() ? (
+                        <Text style={styles.thenNote} numberOfLines={1}>{m.notes.replace(/\s+/g, ' ').trim()}</Text>
+                      ) : null}
+                    </View>
+                    {places && m.location ? (
+                      <Text style={styles.thenPlace} numberOfLines={1}>{m.location}</Text>
+                    ) : null}
+                  </Animated.View>
+                ))}
+              </View>
             ) : null}
           </View>
 
           {/* The dark room between the light and the boxes. */}
           <View style={styles.spacer} />
+
+          {openPolls.length > 0 ? (
+            <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(160)} style={styles.polls}>
+              <Text style={styles.sectionTitle}>{t('polls.title')}</Text>
+              <View style={styles.pollList}>
+                {openPolls.slice(0, POLLS_SHOWN).map(p => (
+                  <Animated.View key={p.id} layout={LinearTransition.duration(260)} entering={FadeIn.duration(200)} exiting={FadeOut.duration(160)}>
+                    <PollRow
+                      poll={p}
+                      t={t}
+                      onPress={() => (p.myVote ? navigation.navigate('Polls') : navigation.navigate('Vote', { pollId: p.id }))}
+                    />
+                  </Animated.View>
+                ))}
+              </View>
+              {openPolls.length > POLLS_SHOWN ? (
+                <PressableScale style={styles.pollMore} scaleTo={0.96} onPress={() => navigation.navigate('Polls')}>
+                  <Text style={styles.boxLine}>{t('home.more', { count: openPolls.length - POLLS_SHOWN })}</Text>
+                </PressableScale>
+              ) : null}
+            </Animated.View>
+          ) : null}
 
           <Text style={styles.sectionTitle}>{t('home.sectionToday')}</Text>
 
@@ -314,6 +407,27 @@ function MatchLine({ match, t }: {
         {match.opponent}{venue}  ·  {when} {localTime(match.match_date)}
       </Text>
     </View>
+  );
+}
+
+// ── Polls ──────────────────────────────────────────────────────────────────
+
+/** One open poll: tap to vote, or, once you have, to see how it stands. */
+function PollRow({ poll, t, onPress }: { poll: Poll; t: TFunction; onPress: () => void }) {
+  return (
+    <PressableScale style={styles.poll} scaleTo={0.98} dim={false} onPress={onPress}>
+      <View style={styles.pollBody}>
+        <Text style={styles.pollQuestion} numberOfLines={2}>{poll.question}</Text>
+        <Text style={styles.boxSub} numberOfLines={1}>
+          {endsIn(poll.closesAt, t)}  ·  {t('polls.turnout', { count: poll.voters, total: poll.squad })}
+        </Text>
+      </View>
+      {poll.myVote ? (
+        <Ionicons name="checkmark-circle" size={22} color={TEXT.secondary} />
+      ) : (
+        <View style={styles.pollVote}><Text style={styles.pollVoteText}>{t('polls.vote')}</Text></View>
+      )}
+    </PressableScale>
   );
 }
 
@@ -413,11 +527,40 @@ const styles = StyleSheet.create({
     color: TEXT.secondary, marginTop: 6,
   },
 
+  headlineNote: {
+    fontFamily: UI_FONT_REGULAR, fontSize: 15, lineHeight: 21,
+    color: TEXT.primary, marginTop: 8,
+  },
+  then: { marginTop: 18, gap: 10 },
+  thenRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  thenTime: {
+    minWidth: 44, fontFamily: UI_FONT_REGULAR, fontSize: 15, color: TEXT.secondary, fontVariant: ['tabular-nums'],
+  },
+  thenBody: { flex: 1, gap: 2 },
+  thenNote: { fontFamily: UI_FONT_REGULAR, fontSize: 13, color: TEXT.secondary },
+  thenName: { fontFamily: UI_FONT_REGULAR, fontSize: 15, color: TEXT.primary },
+  thenPlace: { maxWidth: '40%', fontFamily: UI_FONT_REGULAR, fontSize: 14, color: TEXT.secondary },
+
   // Schedule's and the fine box's section headline, to the point.
   sectionTitle: {
     fontFamily: DISPLAY_FONT, fontSize: 24, color: TEXT.primary, letterSpacing: -0.6,
     marginHorizontal: TEXT_INSET, marginBottom: 12,
   },
+
+  polls: { marginBottom: 24 },
+  pollList: { gap: GAP, marginHorizontal: PAD },
+  poll: {
+    flexDirection: 'row', alignItems: 'center', gap: 14,
+    borderRadius: RADIUS.lg, backgroundColor: SURFACE.raised,
+    paddingHorizontal: BOX_PAD_X, paddingVertical: 14,
+  },
+  pollBody: { flex: 1 },
+  pollQuestion: { fontFamily: UI_FONT_REGULAR, fontSize: 16, lineHeight: 21, color: TEXT.primary },
+  pollVote: {
+    borderRadius: RADIUS.pill, backgroundColor: TEXT.primary, paddingHorizontal: 18, paddingVertical: 9,
+  },
+  pollVoteText: { fontFamily: UI_FONT, fontSize: 14, color: SURFACE.base },
+  pollMore: { alignSelf: 'flex-start', marginHorizontal: TEXT_INSET, paddingTop: 12, paddingBottom: 4 },
 
   bento: { flexDirection: 'row', gap: GAP, marginHorizontal: PAD, height: BENTO_H },
   bentoCol: { flex: 1, gap: GAP },

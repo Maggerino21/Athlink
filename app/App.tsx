@@ -32,12 +32,13 @@ enableFreeze(true);
  * notification's `data.screen` names.
  *
  * Not chat messages: those arrive live, with a tap on the phone and a number on
- * the tab (`useChat`). Nor a reaction, while you are looking at the chat.
+ * the tab (`useChat`). Nor a reaction or an announcement, while you are looking at
+ * the chat.
  */
 Notifications.setNotificationHandler({
   handleNotification: async n => {
     const kind = n.request.content.data?.kind;
-    const show = kind !== 'message' && !(kind === 'reaction' && isChatOpen());
+    const show = kind !== 'message' && !((kind === 'reaction' || kind === 'announcement') && isChatOpen());
     return { shouldShowBanner: show, shouldShowList: show, shouldPlaySound: false, shouldSetBadge: false };
   },
 });

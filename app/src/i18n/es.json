@@ -462,7 +462,7 @@
     "remove": "Quitar",
     "failed": "No ha funcionado",
     "mutedTitle": "Chat silenciado",
-    "mutedBody": "No recibirás avisos del chat. Los mensajes se siguen viendo aquí.",
+    "mutedBody": "No recibirás avisos del chat, salvo los anuncios. Los mensajes siguen apareciendo aquí.",
     "unmutedTitle": "Avisos del chat activados",
     "choosePhoto": "Elegir foto",
     "takePhoto": "Hacer foto",
@@ -485,7 +485,12 @@
     "chooseMedia": "Elegir foto o vídeo",
     "videoLongTitle": "El vídeo es demasiado largo",
     "videoLongBody": "Los vídeos pueden durar {{secs}} segundos como máximo. Elígelo otra vez para recortarlo.",
-    "videoTrim": "Recortar vídeo"
+    "videoTrim": "Recortar vídeo",
+    "announcement": "Anuncio",
+    "pinned": "Fijado",
+    "pin": "Fijar arriba",
+    "unpin": "Dejar de fijar",
+    "showInChat": "Ver en el chat"
   },
   "fineForm": {
     "newTitle": "Nueva multa",
@@ -546,5 +551,13 @@
     "failed": "No se cambió el rol",
     "failedBody": "Comprueba tu conexión e inténtalo de nuevo.",
     "loadFailed": "No se pudo cargar el equipo. Cierra e inténtalo de nuevo."
+  },
+  "announce": {
+    "new": "Nuevo anuncio",
+    "title": "Título",
+    "text": "Más detalles, si hace falta",
+    "pin": "Fijar arriba en el chat",
+    "hint": "Lo recibe todo el equipo. Se envía de parte del equipo, sin tu nombre.",
+    "send": "Enviar al equipo"
   }
 }
